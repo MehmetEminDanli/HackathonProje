@@ -140,7 +140,7 @@ export function WorkshopSelector({
                       {selected ? "Kâr ve Nakde Geç" : `${firmName} Seç & Kârı Gör`} <ArrowRight size={14} />
                     </button>
                     <div className="workshop-subactions">
-                      <button type="button" className="text-button" onClick={() => onSelectPartner(workshop.id)}>
+                      <button type="button" className="text-button" aria-pressed={selected} onClick={() => onSelectPartner(workshop.id)}>
                         {selected ? "Seçili ortak" : "Sadece seç"}
                       </button>
                       <button type="button" className="text-button" onClick={() => onEdit(workshop)}>

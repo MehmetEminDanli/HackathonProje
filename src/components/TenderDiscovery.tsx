@@ -38,7 +38,7 @@ export function TenderDiscovery({
   const customOrders = orders.filter((item) => item.custom);
 
   const [scanMessage, setScanMessage] = useState(
-    `EKAP, Özel OEM ve AB TED kaynaklarından makine parkurunuza (5-Eksen CNC) uyan ${autoOrders.length} fırsat otomatik eşleştirildi.`
+    `OEM, EKAP ve TED için ${autoOrders.length} sentetik ihale örneği. Bu liste canlı veri içermez.`
   );
 
   function handleScan() {
@@ -46,7 +46,7 @@ export function TenderDiscovery({
     setTimeout(() => {
       setScanning(false);
       setScanMessage(
-        `Son tarama: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · Kapasitenize uygun ${autoOrders.length} otomatik ihale eşleşti.`
+        `Son tarama: ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · Kapasitenize uygun ${autoOrders.length} demo ihale listelendi.`
       );
     }, 550);
   }
@@ -66,13 +66,14 @@ export function TenderDiscovery({
       <section className="panel discovery-banner">
         <div className="panel-heading" style={{ marginBottom: "10px" }}>
           <div>
-            <h2><Sparkles size={18} /> Size Önerilen İhale Fırsatları</h2>
-            <p>{scanMessage}</p>
+            <div className="section-kicker"><Sparkles size={14} /> Üretim ağı</div>
+            <h1>İhale fırsatları</h1>
+            <p role="status">{scanMessage}</p>
           </div>
           <div className="discovery-top-actions">
             <button type="button" className="secondary-button" disabled={scanning} onClick={handleScan}>
               <RefreshCw size={15} className={scanning ? "spin-icon" : ""} />
-              {scanning ? "Taranıyor…" : "Yeni İhaleleri Tara"}
+              {scanning ? "Taranıyor…" : "Demo listesini tara"}
             </button>
             <button type="button" className="primary-button" onClick={onGoUpload}>
               <Upload size={15} /> Kendi PDF&apos;ini Yükle
@@ -83,7 +84,7 @@ export function TenderDiscovery({
         <div className="doc-mode-bar" style={{ marginBottom: 0 }}>
           {(
             [
-              { id: "all", label: `Otomatik Öneriler (${autoOrders.length})` },
+              { id: "all", label: `Demo ihaleler (${autoOrders.length})` },
               { id: "oem", label: "Yurtiçi Özel (OEM)" },
               { id: "public", label: "Kamu (EKAP · 4734)" },
               { id: "export", label: "Yurtdışı (AB · TED)" },

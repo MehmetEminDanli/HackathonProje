@@ -46,7 +46,7 @@ export function OrderEditor({ scan, save, cancel }: {
   const [error, setError] = useState("");
   return (
     <form
-      className="panel"
+      className="panel order-editor"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -97,7 +97,8 @@ export function OrderEditor({ scan, save, cancel }: {
         save(order);
       }}
     >
-      <h2 className="font-bold">Sipariş bilgilerini kontrol edin</h2>
+      <div className="section-kicker">Belge inceleme</div>
+      <h1>Sipariş bilgilerini kontrol edin</h1>
       <div className="grid gap-3 sm:grid-cols-2 my-3">
         <label className="grid gap-1 text-xs">
           Dosya türü
@@ -148,7 +149,7 @@ export function OrderEditor({ scan, save, cancel }: {
         })}
       </div>
       {error && <p role="alert" className="text-risk">{error}</p>}
-      <div className="flex gap-2">
+      <div className="tool-row">
         <button className="primary-button">Kaydet ve firmaları karşılaştır</button>
         <button type="button" className="secondary-button" onClick={cancel}>Önceki dosyaya dön</button>
       </div>

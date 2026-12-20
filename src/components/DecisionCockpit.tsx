@@ -36,7 +36,7 @@ export function DecisionCockpit({
   const limitUse = Math.round((plan.peakCashNeedWithAdvanceTry / lead.cashLimitTry) * 100);
   const metrics = report.sustainabilityMetrics;
 
-  const DecisionIcon = { ACCEPT: CircleCheck, NEGOTIATE_ADVANCE: TriangleAlert, REJECT: CircleX }[report.status];
+  const DecisionIcon = { ACCEPT: report.operationallyReady ? CircleCheck : TriangleAlert, NEGOTIATE_ADVANCE: TriangleAlert, REJECT: CircleX }[report.status];
   const tone = { ACCEPT: report.operationallyReady ? "success" : "warning", NEGOTIATE_ADVANCE: "warning", REJECT: "risk" }[report.status];
   const decisionHeadline =
     report.status === "ACCEPT" && !report.operationallyReady
@@ -51,7 +51,7 @@ export function DecisionCockpit({
     { label: "Sipariş Tutarı (Gelir)", value: (p) => p.revenueTry },
     { label: "Malzeme ve Üretim Gideri", value: (p) => p.totalDirectCostTry },
     { label: "Faiz, Ceza ve Kur Gideri", value: (p) => p.financingCostTry + p.penaltyCostTry + p.fxShockCostTry },
-    { label: "En Yüksek Nakit İhtiyacı", value: (p) => p.peakCashNeedWithAdvanceTry },
+    { label: "En yüksek nakit ihtiyacı", value: (p) => p.peakCashNeedWithAdvanceTry },
   ];
 
   const extraRows: { label: string; value: (p: PlanComparisonResult) => number }[] = [
@@ -82,18 +82,18 @@ export function DecisionCockpit({
       {/* 2. Sadece 3 Büyük Patron Rakamı */}
       <dl className="metrics-panel metrics-three">
         <div>
-          <dt><Activity size={16} /> Cebe Kalan Net Kazanç</dt>
-          <dd className={net > 0 ? "text-success" : "text-risk"}>
+          <dt><Activity size={16} /> Net katkı</dt>
+          <dd key={net} className={net > 0 ? "text-success" : "text-risk"}>
             {net > 0 ? "+" : ""}{formatMoney(net)}
           </dd>
           <dd className="metric-caption">
-            Tek başınıza yapsaydınız: {soloNet > 0 ? "+" : ""}{formatMoney(soloNet)}
+            Tek başına üretim: {soloNet > 0 ? "+" : ""}{formatMoney(soloNet)}
           </dd>
         </div>
 
         <div>
-          <dt><Wallet size={16} /> En Yüksek Nakit İhtiyacı</dt>
-          <dd className={plan.exceedsCashLimit ? "text-risk" : ""}>
+          <dt><Wallet size={16} /> En yüksek nakit ihtiyacı</dt>
+          <dd key={plan.peakCashNeedWithAdvanceTry} className={plan.exceedsCashLimit ? "text-risk" : ""}>
             {formatMillions(plan.peakCashNeedWithAdvanceTry)}
           </dd>
           <dd className="metric-caption">
@@ -111,8 +111,8 @@ export function DecisionCockpit({
         </div>
 
         <div>
-          <dt><Landmark size={16} /> İstenmesi Gereken En Az Avans</dt>
-          <dd>%{formatNumber(plan.minimumRequiredAdvancePercent)}</dd>
+          <dt><Landmark size={16} /> Asgari avans eşiği</dt>
+          <dd key={plan.minimumRequiredAdvancePercent} className={plan.exceedsCashLimit ? "text-warning" : "text-success"}>%{formatNumber(plan.minimumRequiredAdvancePercent)}</dd>
           <dd className="metric-caption">
             {formatMoney(plan.minimumRequiredAdvanceTry)} · Mevcut avans: %{formatNumber(input.advancePercent)}
           </dd>
@@ -124,16 +124,16 @@ export function DecisionCockpit({
         <section className="panel chart-panel" aria-labelledby="cash-heading">
           <div className="panel-heading">
             <div>
-              <h2 id="cash-heading"><Activity size={18} /> Kasa / Nakit Durumu (90 Gün)</h2>
-              <p>Çizgi kırmızı kesikli limitin altına inerse kasanız yetmez.</p>
+              <h2 id="cash-heading"><Activity size={18} /> Nakit akışı · {plan.timeline.at(-1)?.day} gün</h2>
+              <p>Milyon ₺ · Kesikli çizginin altı nakit limitini aşar.</p>
             </div>
             <div className="chart-legend">
-              <span><i className={plan.exceedsCashLimit ? "series-risk" : ""} /> Kasa bakiyesi</span>
-              <span><i className="legend-limit" /> {formatMillions(lead.cashLimitTry)} limit</span>
+              <span><i className="balance-key" /> Kasa bakiyesi</span>
+              <span><i className="legend-limit" style={{ borderColor: plan.exceedsCashLimit ? "var(--danger-chart)" : "var(--green)" }} /> {formatMillions(lead.cashLimitTry)} limit</span>
             </div>
           </div>
           <CashflowChart timeline={plan.timeline} limitTry={lead.cashLimitTry} exceedsLimit={plan.exceedsCashLimit} />
-          <div className="chart-foot">
+          <div className="chart-foot" aria-live="polite">
             <span>Alınan avans <strong>{formatMoney(plan.advanceAmountTry)}</strong></span>
             <span>Faiz yükü <strong>{formatMoney(plan.financingCostTry)}</strong></span>
             <span>Para girişi <strong>{plan.timeline.at(-1)?.day}. gün</strong></span>

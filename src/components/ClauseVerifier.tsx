@@ -258,7 +258,7 @@ export function ClauseVerifier({
         <input type="checkbox" checked={consent} disabled={loading || pdfLoading} onChange={(event) => setConsent(event.target.checked)} />{" "}
         Metni analiz için Meta’ya göndermeye yetkiliyim ve onaylıyorum.
       </label>
-      <button className="primary-button" type="submit" disabled={loading || pdfLoading || !customText.trim()}>
+      <button aria-busy={loading || pdfLoading} className="primary-button" type="submit" disabled={loading || pdfLoading || !customText.trim()}>
         {loading ? "Analiz sürüyor…" : consent ? "Meta AI (Muse Spark 1.3) ile analiz et" : "Şartları çıkar ve incele"}
       </button>
     </form>
@@ -386,7 +386,7 @@ export function ClauseVerifier({
               <p>Her kartta <strong>neye bakmanız gerektiği</strong> yazar; uygunsa onaylayın.</p>
             </div>
             <div className="verify-header-actions">
-              <span className="verification-count">{verifiedCount}/{clauses.length} onaylı</span>
+              <span role="status" className="verification-count">{verifiedCount}/{clauses.length} onaylı</span>
               {onVerifyAll && verifiedCount < clauses.length && (
                 <button type="button" className="secondary-button" onClick={onVerifyAll}>
                   <CheckCheck size={15} /> Tümünü Onayla

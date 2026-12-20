@@ -50,7 +50,7 @@ export function StressControls({ input, minAdvancePercent, materialCostIncrease,
     <section className="panel stress-panel">
       <div className="panel-heading">
         <div>
-          <h2><SlidersHorizontal size={18} /> Koşulları Test Et</h2>
+          <h2><SlidersHorizontal size={18} /> Senaryo ayarları</h2>
           <p>Avans veya piyasa değişirse kârınız ne olur?</p>
         </div>
         {hasShock && (
@@ -65,7 +65,7 @@ export function StressControls({ input, minAdvancePercent, materialCostIncrease,
       {/* 3 Ana Patron Kaydırıcısı */}
       <div className="stress-ranges">
         <RangeControl
-          label="Müşteriden Alınan Avans"
+          label="Müşteri avansı"
           valueText={`%${formatNumber(input.advancePercent)}`}
           value={input.advancePercent}
           min={0}
@@ -75,7 +75,7 @@ export function StressControls({ input, minAdvancePercent, materialCostIncrease,
           onChange={(value) => update("advancePercent", value)}
         />
         <RangeControl
-          label="Hammadde Zammı Gelirse"
+          label="Hammadde maliyet artışı"
           valueText={`+%${formatNumber(input.materialCostShockPercent)}`}
           value={input.materialCostShockPercent}
           min={0}
@@ -84,7 +84,7 @@ export function StressControls({ input, minAdvancePercent, materialCostIncrease,
           onChange={(value) => update("materialCostShockPercent", value)}
         />
         <RangeControl
-          label="Ödeme Gecikirse"
+          label="Tahsilat gecikmesi"
           valueText={`+${input.collectionDelayDays} gün`}
           value={input.collectionDelayDays}
           min={0}

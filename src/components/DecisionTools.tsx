@@ -75,7 +75,7 @@ export function Actions({
       {/* Büyük ve Net SON DURUM BANNERI */}
       <section className={`decision-strip tone-${bannerTone}`} aria-label="İşlem onay durumu">
         <div className="decision-icon"><BannerIcon size={24} /></div>
-        <div className="decision-copy">
+        <div className="decision-copy" role="status">
           <div className="decision-tag">SON DURUM KONTROLÜ</div>
           <h2>{bannerTitle}</h2>
           <p>{bannerText}</p>

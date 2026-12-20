@@ -71,7 +71,7 @@ export function HandoverSummaryModal({
 
   const plainTextExport = `${cleanTitle.toUpperCase()}
 OrtakHat · Ortak Üretim ve Nakit Karar Tutanağı (Bağlayıcı olmayan özet taslak)
-Tarih: ${todayStr} · Dosya Kodu: ${order.code}
+${order.custom ? "" : "DEMO · Sentetik sipariş\n"}Tarih: ${todayStr} · Dosya Kodu: ${order.code}
 
 Karar Durumu: ${verdictLabel} — ${report.headline}
 Sipariş: ${order.title} (${formatNumber(order.quantity)} adet, ${formatMoney(order.totalRevenueTry)}, teslim ${order.deliveryDays} gün, vade kabul +${order.paymentAfterAcceptanceDays} gün)
@@ -152,6 +152,7 @@ Sipariş: ${order.title} (${formatNumber(order.quantity)} adet, ${formatMoney(or
 
       {/* Temiz, Düz Metin Kurumsal Belge Görünümü (Pre / Kod Fontu Yok!) */}
       <article className="tutanak-sheet">
+          {!order.custom && <p className="section-kicker">Demo · Sentetik sipariş</p>}
         <header className="tutanak-header">
           <div className="tutanak-brand">
             <BrandLogo size={32} />

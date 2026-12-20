@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMoney, formatNumber } from "./decisionPresentation";
 import type { CashTimelinePoint } from "@/types/domain";
@@ -37,7 +37,15 @@ export function CashflowChart({ timeline, limitTry, exceedsLimit }: CashflowChar
   const low = Math.floor(Math.min(limit - 1, ...data.map((point) => point.balanceMillions)));
   const high = Math.ceil(Math.max(2, ...data.map((point) => point.balanceMillions)));
   const days = Array.from(new Set(data.map((point) => point.day)));
-  const color = exceedsLimit ? "var(--danger-chart)" : "var(--chart)";
+  const color = "var(--balance)";
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const update = () => setAnimate(motion.matches);
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
 
   return (
     <figure>
@@ -50,17 +58,17 @@ export function CashflowChart({ timeline, limitTry, exceedsLimit }: CashflowChar
                 <stop offset="100%" stopColor={color} stopOpacity={0.035} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--line)" />
             <XAxis dataKey="day" type="number" domain={["dataMin", "dataMax"]} ticks={days}
               tickFormatter={(day) => `Gün ${day}`} tickLine={false} axisLine={false}
               tick={{ fontSize: 11, fill: "var(--muted)" }} tickMargin={9} />
             <YAxis domain={[low, high]} tickCount={6} tickLine={false} axisLine={false} width={37}
               tickFormatter={formatNumber} tick={{ fontSize: 11, fill: "var(--muted)" }} />
-            <Tooltip content={<CashTooltip />} />
+            <Tooltip isAnimationActive={animate} content={<CashTooltip />} />
             <ReferenceLine y={0} stroke="var(--muted)" strokeOpacity={0.35} />
-            <ReferenceLine y={limit} stroke="var(--danger-chart)" strokeWidth={1.5} strokeDasharray="5 4" />
+            <ReferenceLine y={limit} stroke={exceedsLimit ? "var(--danger-chart)" : "var(--green)"} strokeWidth={1.5} strokeDasharray="5 4" />
             <Area type="stepAfter" dataKey="balanceMillions" baseValue={0} stroke={color} strokeWidth={2.3}
-              fill={`url(#${gradientId})`} isAnimationActive={false}
+              fill={`url(#${gradientId})`} isAnimationActive={animate} animationDuration={220} animationEasing="ease-out"
               dot={{ r: 3.5, fill: "var(--surface)", stroke: color, strokeWidth: 2 }}
               activeDot={{ r: 5, fill: color, stroke: "var(--surface)", strokeWidth: 2 }} />
           </AreaChart>

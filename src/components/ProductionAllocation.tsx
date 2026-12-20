@@ -40,11 +40,11 @@ export function ProductionAllocation({ order, lead, partner, subcontractorUnits,
       <dl className="allocation-labels">
         <div>
           <dt>{lead.alias.split(" — ")[0]} · Ana üretici</dt>
-          <dd>{formatNumber(leadUnits)} adet <small>· {formatNumber(leadHours)} / {formatNumber(lead.confirmedAvailableHours)} saat</small></dd>
+          <dd>{formatNumber(leadUnits)} adet · %{formatNumber(100 * leadUnits / order.quantity)} <small>· {formatNumber(leadHours)} / {formatNumber(lead.confirmedAvailableHours)} saat</small></dd>
         </div>
         <div>
           <dt>{partner ? `${partner.alias.split(" — ")[0]} · Fason` : "Fason atölye seçilmedi"}</dt>
-          <dd>{formatNumber(partnerUnits)} adet {partner && <small>· {formatNumber(partnerHours)} / {formatNumber(validHours(partner, order.custom ? Date.now() : demoTime))} saat</small>}</dd>
+          <dd>{formatNumber(partnerUnits)} adet · %{formatNumber(100 * partnerUnits / order.quantity)} {partner && <small>· {formatNumber(partnerHours)} / {formatNumber(validHours(partner, order.custom ? Date.now() : demoTime))} saat</small>}</dd>
         </div>
       </dl>
       <p className={`panel-note ${plan.feasibleCapacity ? "tone-success" : "tone-risk"}`}>

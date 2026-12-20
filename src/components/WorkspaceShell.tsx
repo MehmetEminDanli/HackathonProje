@@ -33,7 +33,7 @@ export function WorkspaceShell({
   view, onView, order, orders, onOrder, openClauses, onSummary, children,
 }: WorkspaceShellProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => typeof document === "undefined" || document.documentElement.classList.contains("dark"));
   const drawer = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export function WorkspaceShell({
           {!compact && (
             <div>
               <strong>OrtakHat</strong>
-              <small>Sanayi &amp; Nakit Karar Ağı</small>
+              <small>ÜRETİM AĞI</small>
             </div>
           )}
         </div>
@@ -154,6 +154,7 @@ export function WorkspaceShell({
               <span className="breadcrumb-root">OrtakHat</span>
               <ChevronRight className="breadcrumb-root" size={14} />
               <span>{currentViewLabel}</span>
+              {!order.custom && <span className="demo-chip" title="Aktif sipariş sentetik demo verisidir">Demo</span>}
             </div>
             <div className="top-actions">
               <label className="order-select">
@@ -172,7 +173,7 @@ export function WorkspaceShell({
                 title={dark ? "Açık tema" : "Koyu tema"} onClick={() => setDark((value) => !value)}>
                 {dark ? <Sun size={17} /> : <Moon size={17} />}
               </button>
-              <button type="button" className="primary-button summary-button" onClick={onSummary}>
+              <button type="button" aria-label="Karar Tutanağı" className="primary-button summary-button" onClick={onSummary}>
                 <ClipboardList size={17} /><span>Karar Tutanağı</span>
               </button>
             </div>
