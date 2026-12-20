@@ -27,11 +27,13 @@ export function ProductionAllocation({ order, lead, partner, subcontractorUnits,
     <section className="panel production-panel">
       <div className="panel-heading">
         <div>
-          <h2><Boxes size={18} /> Üretim planı</h2>
+          <span className="section-kicker"><Boxes size={15} /> Üretim dağılımı</span>
+          <h2>{formatNumber(order.quantity)} adet</h2>
           <p>{formatNumber(order.quantity * order.hoursPerUnit)} saat toplam tezgâh ihtiyacı</p>
         </div>
         {onWorkshops && <button type="button" className="text-button" onClick={onWorkshops}>Atölyeleri incele <ArrowRight size={15} /></button>}
       </div>
+      <div className="capacity-key"><span>Ana üretici</span><span>Ortak</span><span>Açık · {formatNumber(gap)} adet</span></div>
       <div className="allocation-bar" aria-hidden="true">
         <span style={{ width: `${100 * covered / order.quantity}%` }} />
         <span className={plan.feasibleCapacity ? "" : "allocation-risk"} style={{ width: `${100 * allocated / order.quantity}%` }} />

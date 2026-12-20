@@ -11,15 +11,19 @@ export function Actions({
   partner,
   navigate,
   onApproveTechnical,
-  onOpenSummary,
+  historyPanel,
+  tools,
+  children,
 }: {
+  children: React.ReactNode;
   report: DecisionReport;
   order: OrderRequirement;
   lead: WorkshopPartner;
   partner: WorkshopPartner | null;
   navigate: (view: WorkspaceView) => void;
   onApproveTechnical?: () => void;
-  onOpenSummary?: () => void;
+  historyPanel: React.ReactNode;
+  tools: React.ReactNode;
 }) {
   const plan = report.plan;
   const needsLeadTech = Boolean(order.custom) && !(order.technicalApprovals?.includes(lead.id));
@@ -38,23 +42,23 @@ export function Actions({
   const BannerIcon = isFullyReady ? CircleCheck : bannerTone === "warning" ? TriangleAlert : CircleX;
 
   const bannerTitle = isFullyReady
-    ? "İŞLEM TAMAM · ORTAKLIĞA VE TEKLİFE HAZIR"
+    ? "Teklife hazır"
     : needsTechApproval
-      ? "SON 1 ONAY KALDI · TEKNİK VE NUMUNE TEYİDİ BEKLENİYOR"
+      ? "Teknik ve numune teyidi bekleniyor"
       : report.status === "ACCEPT" && !report.operationallyReady
-        ? `EKSİK ŞARTNAME ONAYI VAR (${report.unverifiedCriticalCount} MADDE)`
+        ? `Şartname onayı bekleniyor · ${report.unverifiedCriticalCount} madde`
         : report.status === "NEGOTIATE_ADVANCE"
-          ? "AVANS OLMADAN ONAYLANAMAZ · NAKİT LİMİTİ AŞILIYOR"
-          : "İŞLEM UYGUN DEĞİL · ŞARTLAR VEYA ORTAK DEĞİŞMELİ";
+          ? "Nakit limiti aşılıyor"
+          : "Koşulları veya ortağı değiştirin";
 
   const bannerText = isFullyReady
     ? `Tüm şartname maddeleri, teknik/numune onayları ve nakit limitleri doğrulandı (${formatMoney(plan.netContributionAfterFinanceAndShockTry)} net kazanç). Artık Özet Tutanağı kaydedip yazdırabilirsiniz.`
     : needsTechApproval
-      ? `Yeni yüklenen bu ihale için ${lead.alias.split(" — ")[0]}${partner ? ` ve ${partner.alias.split(" — ")[0]}` : ""} teknik/numune uygunluğunu tek tıkla onayladığınızda işlem yeşil (hazır) olur.`
+      ? `Yeni yüklenen bu ihale için ${lead.alias.split(" — ")[0]}${partner ? ` ve ${partner.alias.split(" — ")[0]}` : ""} için teknik yeterliliği ve numuneleri kontrol edin.`
       : report.status === "ACCEPT" && !report.operationallyReady
-        ? "Aşağıdaki Kontrol Listesinden bekleyen maddeleri onayladığınızda işlem tamamlanacaktır."
+        ? "Kaynak alıntılarıyla karşılaştırıp bekleyen maddeleri doğrulayın."
         : report.status === "NEGOTIATE_ADVANCE"
-          ? `3. Kâr & Nakit ekranında en az ${formatMoney(plan.minimumRequiredAdvanceTry)} (%${formatNumber(plan.minimumRequiredAdvancePercent)}) avans sağlayın.`
+          ? `Kâr ve Nakit ekranında en az ${formatMoney(plan.minimumRequiredAdvanceTry)} (%${formatNumber(plan.minimumRequiredAdvancePercent)}) avans sağlayın.`
           : report.headline;
 
   const tasks: [WorkspaceView, string][] = [];
@@ -68,30 +72,36 @@ export function Actions({
   if (plan.netContributionAfterFinanceAndShockTry <= 0) {
     tasks.push(["cockpit", "Zararı önlemek için fiyat, vade veya malzeme koşullarını revize edin"]);
   }
-  report.pending.forEach((label) => tasks.push(["clauses", label + " · Aşağıdaki listeden onaylayın"]));
+  report.pending.forEach((label) => tasks.push(["clauses", label + " · Kanıtı inceleyin"]));
 
   return (
     <>
-      {/* Büyük ve Net SON DURUM BANNERI */}
-      <section className={`decision-strip tone-${bannerTone}`} aria-label="İşlem onay durumu">
-        <div className="decision-icon"><BannerIcon size={24} /></div>
-        <div className="decision-copy" role="status">
-          <div className="decision-tag">SON DURUM KONTROLÜ</div>
-          <h2>{bannerTitle}</h2>
-          <p>{bannerText}</p>
-        </div>
-        {isFullyReady && onOpenSummary && (
-          <button type="button" className="primary-button" onClick={onOpenSummary}>
-            <CircleCheck size={16} /> Tutanağı Kaydet &amp; Yazdır
-          </button>
-        )}
-        {needsTechApproval && onApproveTechnical && (
-          <button type="button" className="primary-button" onClick={onApproveTechnical}>
-            <ShieldCheck size={16} /> Teknik &amp; Numune Onayını Ver
-          </button>
-        )}
-      </section>
+      <div className="approval-head">
+        <section className="panel">
+          <div className={`decision-strip tone-${bannerTone}`} aria-label="İşlem onay durumu">
+            <div className="decision-icon"><BannerIcon size={24} /></div>
+            <div className="decision-copy" role="status">
+              <div className="decision-tag">SON DURUM KONTROLÜ</div>
+              <h2>{bannerTitle}</h2>
+              <p>{bannerText}</p>
+            </div>
+          </div>
+          <div className="approval-facts">
+            <div>Net katkı<strong>{formatMoney(plan.netContributionAfterFinanceAndShockTry)}</strong></div>
+            <div>Asgari avans<strong>%{formatNumber(plan.minimumRequiredAdvancePercent)}</strong></div>
+            <div>Üretim kapasitesi<strong>{plan.feasibleCapacity ? "Uygun" : "Kontrol gerekli"}</strong></div>
+          </div>
+          {tools}
+          {needsTechApproval && onApproveTechnical && (
+            <button type="button" className="primary-button" onClick={onApproveTechnical}>
+              <ShieldCheck size={16} /> Teknik &amp; Numune Onayını Ver
+            </button>
+          )}
+        </section>
+        {historyPanel}
+      </div>
 
+      {children}
       <div className="analysis-grid items-start">
         <DecisionExplanation report={report} />
         <section className="panel actions">
@@ -106,7 +116,10 @@ export function Actions({
             </button>
           )}
           {tasks.map(([view, text], index) => (
-            <button key={index} onClick={() => navigate(view)}>
+            <button key={index} onClick={() => {
+              if (view === "clauses") document.getElementById("clause-review")?.focus();
+              else navigate(view);
+            }}>
               {text}
               <span>→</span>
             </button>

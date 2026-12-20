@@ -38,6 +38,50 @@ interface Scenario {
 }
 interface RecordEntry { id?: string; orderId: string; title?: string; date: string; text: string }
 
+function RecordHistory({ entries, onDelete, onClear }: {
+  entries: RecordEntry[];
+  onDelete: (entry: RecordEntry) => void;
+  onClear: () => void;
+}) {
+  return (
+    <section className="panel record-history">
+      <span className="section-kicker">Kayıt geçmişi</span>
+      <h2>Karar tutanakları</h2>
+      {entries.length ? (
+        <div className="record-list">
+          <div className="panel-heading">
+            <strong>{entries.length} kayıt</strong>
+            <button type="button" className="text-button" onClick={onClear}>
+              <Trash2 size={14} /> Tümünü sil
+            </button>
+          </div>
+          {entries.map((entry, index) => (
+            <div key={entry.id ?? index} className="saved-tutanak-row">
+              <details className="saved-tutanak-details">
+                <summary>
+                  <strong>{entry.title || "Karar Tutanağı"}</strong>
+                  <small>{entry.date}</small>
+                </summary>
+                <p className="saved-tutanak-body">{entry.text}</p>
+              </details>
+              <button type="button" className="saved-tutanak-delete"
+                aria-label={`${entry.title || "Karar Tutanağı"} kaydını sil`} onClick={() => onDelete(entry)}>
+                <Trash2 size={15} /> Sil
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-records">
+          <Clock3 size={23} />
+          <strong>Henüz kayıt yok</strong>
+          <p>Kaydettiğiniz tutanaklar bu dosya için tarih sırasıyla burada görünür.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function HomePage() {
   const [view, setView] = useState<WorkspaceView>("discover");
   const [orders, setOrders] = useState(SAMPLE_ORDERS);
@@ -250,6 +294,8 @@ export default function HomePage() {
         {/* 1. İHALE FIRSATLARI (Otomatik İhale Önerileri) */}
         {view === "discover" && (
           <TenderDiscovery
+            report={report}
+            onFinance={() => navigate("cockpit")}
             orders={orders}
             activeOrderId={order.id}
             lead={lead}
@@ -264,9 +310,10 @@ export default function HomePage() {
         {/* 2. BELGE YÜKLE */}
         {view === "tender" && (
           <div className="tender-start">
-            <h1 id="page-title">İhale veya Sipariş Belgesi Yükleyin</h1>
-            <p>Şartname PDF&apos;ini yükleyin ya da metni yapıştırın; sistem şartları çıkarıp uygun üretim ortaklarını ve nakit ihtiyacını hesaplasın.</p>
-            <section className="panel">
+            <div><span className="section-kicker">Belge inceleme</span>
+            <h1 id="page-title">Belge yükle</h1>
+            <p>Şartname PDF&apos;ini yükleyin ya da metni yapıştırın; sistem şartları çıkarıp uygun üretim ortaklarını ve nakit ihtiyacını hesaplasın.</p></div>
+            <section>
               <ClauseVerifier
                 standalone
                 key={order.id}
@@ -282,7 +329,7 @@ export default function HomePage() {
                   Metin olmadan elle gir
                 </button>
                 <button type="button" className="secondary-button" onClick={() => navigate("discover")}>
-                  Otomatik ihale fırsatlarına dön <ArrowRight size={15} />
+                  İhale fırsatlarına dön <ArrowRight size={15} />
                 </button>
               </div>
             </section>
@@ -292,6 +339,7 @@ export default function HomePage() {
         {view !== "tender" && view !== "discover" && (
           <section className="page-heading" aria-labelledby="page-title">
             <div>
+              <span className="section-kicker">{order.code.split(" ")[0]} · {order.custom ? "Yerel dosya" : "Demo dosyası"}</span>
               <h1 id="page-title">{views.find((item) => item.id === view)?.label}</h1>
               <p className="order-title">{order.title}</p>
             </div>
@@ -416,73 +464,40 @@ export default function HomePage() {
               partner={partner}
               navigate={navigate}
               onApproveTechnical={approveSelectedTechnical}
-              onOpenSummary={() => setShowSummary(true)}
-            />
-
-            <div className="tool-row">
-              <button type="button" className="primary-button" onClick={() => setShowSummary(true)}>
-                Karar Tutanağını Aç ve Kaydet
-              </button>
-              <button type="button" className="secondary-button" onClick={newTender}>
-                + Yeni İhale / Sipariş
-              </button>
-              {order.custom && (
-                <button type="button" className="secondary-button" onClick={editOrder}>
-                  Sipariş Bilgilerini Düzenle
-                </button>
-              )}
-            </div>
-
-            <ClauseVerifier
-              key={order.id}
-              rawDocumentText={order.rawDocumentText}
-              isCustomSource={Boolean(order.custom)}
-              order={order}
-              clauses={order.extractedClauses}
-              onToggleVerify={toggleClause}
-              onVerifyAll={verifyAllClauses}
-              onReplaceClauses={replaceClauses}
-            />
-
-            {history.some((entry) => entry.orderId === order.id) && (
-              <section className="panel actions">
-                <div className="panel-heading" style={{ marginBottom: "6px" }}>
-                  <h2 style={{ marginBottom: 0 }}>Kaydedilmiş Onay ve Tutanaklar</h2>
-                  <button
-                    type="button"
-                    className="text-button"
-                    style={{ width: "auto", padding: "4px 8px", borderTop: 0 }}
-                    onClick={() => setHistory((current) => current.filter((entry) => entry.orderId !== order.id))}
-                  >
-                    <Trash2 size={14} /> Tümünü Sil
+              tools={(
+                <div className="tool-row">
+                  <button type="button" className="primary-button" onClick={() => setShowSummary(true)}>
+                    Karar Tutanağını Aç ve Kaydet
                   </button>
+                  <button type="button" className="secondary-button" onClick={newTender}>
+                    + Yeni İhale / Sipariş
+                  </button>
+                  {order.custom && (
+                    <button type="button" className="secondary-button" onClick={editOrder}>
+                      Sipariş Bilgilerini Düzenle
+                    </button>
+                  )}
                 </div>
-                {history
-                  .map((entry, globalIndex) => ({ entry, globalIndex }))
-                  .filter(({ entry }) => entry.orderId === order.id)
-                  .map(({ entry, globalIndex }) => (
-                    <div key={entry.id ?? globalIndex} className="saved-tutanak-row">
-                      <details className="saved-tutanak-details">
-                        <summary>
-                          <strong>{entry.title || "Karar Tutanağı"}</strong> · {entry.date}
-                        </summary>
-                        <p className="saved-tutanak-body">{entry.text}</p>
-                      </details>
-                      <button
-                        type="button"
-                        className="saved-tutanak-delete"
-                        title="Bu tutanağı sil"
-                        aria-label={`${entry.title || "Karar Tutanağı"} kaydını sil`}
-                        onClick={() =>
-                          setHistory((current) => current.filter((_, idx) => idx !== globalIndex))
-                        }
-                      >
-                        <Trash2 size={15} /> Sil
-                      </button>
-                    </div>
-                  ))}
-              </section>
-            )}
+              )}
+              historyPanel={
+                <RecordHistory
+                  entries={history.filter(entry => entry.orderId === order.id)}
+                  onClear={() => setHistory(current => current.filter(entry => entry.orderId !== order.id))}
+                  onDelete={record => setHistory(current => current.filter(entry => entry !== record))}
+                />
+              }
+            >
+              <ClauseVerifier
+                key={order.id}
+                rawDocumentText={order.rawDocumentText}
+                isCustomSource={Boolean(order.custom)}
+                order={order}
+                clauses={order.extractedClauses}
+                onToggleVerify={toggleClause}
+                onVerifyAll={verifyAllClauses}
+                onReplaceClauses={replaceClauses}
+              />
+            </Actions>
           </>
         )}
       </WorkspaceShell>

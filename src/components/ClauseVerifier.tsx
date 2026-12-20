@@ -1,7 +1,7 @@
 "use client";
 
-import type { Draft } from "@/lib/rfq";
-import { useEffect, useRef, useState } from "react";
+import { extractFields, fields, type Field, type Draft } from "@/lib/rfq";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { Check, CheckCheck, Eye, FileSearch, FileText, FileUp, Highlighter, ScanText, X } from "lucide-react";
 import type { ExtractedClause, OrderRequirement } from "@/types/domain";
 
@@ -194,6 +194,13 @@ export function ClauseVerifier({
     }
   }
 
+  const preview = useMemo(() => {
+    if (!standalone || !customText.trim()) return [];
+    const draft = extractFields(customText);
+    return (Object.keys(draft) as Field[]).filter(key => draft[key].quote)
+      .map(key => ({ label: fields[key], ...draft[key] }));
+  }, [standalone, customText]);
+
   const entryForm = (
     <form className="source-form" onSubmit={(event) => { event.preventDefault(); void handleExtract(); }}>
       <div
@@ -266,13 +273,31 @@ export function ClauseVerifier({
 
   if (standalone) {
     return (
-      <div>
-        {entryForm}
-        {feedback && (
-          <p role={feedback.error ? "alert" : "status"} className={`panel-note tone-${feedback.error ? "risk" : "success"}`}>
-            {feedback.text}
-          </p>
-        )}
+      <div className="document-layout">
+        <section className="panel document-input">
+          <span className="section-kicker">01 · Kaynak belge</span>
+          <h2>Şartnameyi ekleyin</h2>
+          {entryForm}
+          {feedback && (
+            <p role={feedback.error ? "alert" : "status"} className={`panel-note tone-${feedback.error ? "risk" : "success"}`}>
+              {feedback.text}
+            </p>
+          )}
+        </section>
+        <aside className="panel preview-panel">
+          <span className="section-kicker">02 · Kanıt önizlemesi</span>
+          <h2>Belgedeki koşullar</h2>
+          {preview.length ? <>
+            <p className="panel-footnote">Yerel ön okuma · {preview.length} alan bulundu. Kaydetmeden önce alıntıları kontrol edin.</p>
+            <div className="quote-list">{preview.map(row => <article key={row.label}>
+              <strong>{row.label} · {row.value}</strong><blockquote>{row.quote}</blockquote>
+            </article>)}</div>
+          </> : <div className="empty-evidence"><FileSearch size={32} />
+            <strong>{customText.trim() ? "Eşleşen alıntı yok" : "Belge bekleniyor"}</strong>
+            <p>PDF yüklediğinizde veya metin eklediğinizde bulunan koşullar burada kaynak satırlarıyla görünür.</p>
+            <ul><li>Miktar ve teklif tutarı</li><li>Teslim süresi ve ödeme vadesi</li><li>Teknik şartlar ve izinler</li></ul>
+          </div>}
+        </aside>
       </div>
     );
   }
@@ -287,7 +312,12 @@ export function ClauseVerifier({
         </dl>
       </section>
 
-      <div className="evidence-grid">
+      <div className="verification-progress">
+        <strong>İnsan doğrulaması</strong>
+        <progress aria-label="Onaylanan koşullar" value={verifiedCount} max={clauses.length || 1} />
+        <span>{verifiedCount} / {clauses.length} onaylandı</span>
+      </div>
+      <div className="evidence-grid" tabIndex={-1} id="clause-review">
         {/* SOL PANEL: Tüm metni okutmak yerine Önemli Satırlar + İsteğe Bağlı Vurgulu Tam Belge */}
         <section className="panel evidence-source">
           <div className="panel-heading">

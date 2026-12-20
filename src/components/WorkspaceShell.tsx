@@ -101,25 +101,34 @@ export function WorkspaceShell({
             </div>
           )}
         </div>
+        <div className="file-switch">
+          {!compact && <p className="sidebar-label">Çalışma alanı</p>}
+          <label className="order-select" title={order.title}>
+            <span className="sr-only">Aktif ihale dosyası</span>
+            <FileSearch size={16} aria-hidden="true" />
+            <select value={order.id} onChange={(event) => onOrder(event.target.value)}>
+              {orders.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.title} · {item.code.split(" ")[0]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
+        </div>
         <nav aria-label="Ana navigasyon" className="sidebar-nav">
           {renderNavGroup("Fırsatlar", opportunityViews, compact, mobile)}
           {renderNavGroup("Karar Akışı", workflowViews, compact, mobile)}
         </nav>
-        <div className="sidebar-footer">
-          {!mobile && (
-            <button
-              type="button"
-              className="sidebar-link"
-              aria-label={compact ? "Menüyü genişlet" : "Menüyü daralt"}
-              title={compact ? "Menüyü genişlet" : undefined}
-              aria-expanded={!compact}
-              onClick={() => setCollapsed((value) => !value)}
-            >
-              {compact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-              {!compact && <span>Menüyü daralt</span>}
+        {!compact && <div className="sidebar-footer">
+          <div className="file-status">
+            <span className="sidebar-label">Aktif dosya</span>
+            <strong>{order.title}</strong>
+            <button type="button" onClick={() => { if (mobile) drawer.current?.close(); onView("clauses"); }}>
+              <FileCheck size={15} /> {openClauses ? `${openClauses} kritik madde açık` : "Onayları incele"} <ChevronRight size={14} />
             </button>
-          )}
-        </div>
+          </div>
+        </div>}
       </>
     );
   }
@@ -151,24 +160,17 @@ export function WorkspaceShell({
             <div className="breadcrumb">
               <button type="button" className="icon-button mobile-menu" aria-label="Menüyü aç"
                 aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={19} /></button>
-              <span className="breadcrumb-root">OrtakHat</span>
+              <button type="button" className="desktop-toggle icon-button" aria-label={collapsed ? "Menüyü genişlet" : "Menüyü daralt"}
+                aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+              </button>
+              <span className="breadcrumb-root">Çalışma alanı</span>
               <ChevronRight className="breadcrumb-root" size={14} />
               <span>{currentViewLabel}</span>
               {!order.custom && <span className="demo-chip" title="Aktif sipariş sentetik demo verisidir">Demo</span>}
             </div>
             <div className="top-actions">
-              <label className="order-select">
-                <span className="sr-only">Aktif ihale dosyası</span>
-                <FileSearch size={16} aria-hidden="true" />
-                <select value={order.id} onChange={(event) => onOrder(event.target.value)}>
-                  {orders.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.title.length > 34 ? item.title.slice(0, 34) + "…" : item.title} · {item.code.split(" ")[0]}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={14} aria-hidden="true" />
-              </label>
+              <span className="file-code">{order.code.split(" ")[0]}</span>
               <button type="button" className="icon-button" aria-label={dark ? "Açık temaya geç" : "Koyu temaya geç"}
                 title={dark ? "Açık tema" : "Koyu tema"} onClick={() => setDark((value) => !value)}>
                 {dark ? <Sun size={17} /> : <Moon size={17} />}

@@ -115,7 +115,9 @@ export function OrderEditor({ scan, save, cancel }: {
       <p className="panel-footnote">
         {scan.order.analysisMode} · PDF&apos;ten okunan alanlar dolduruldu. En alttaki <strong>makine süresi</strong> ve <strong>hammadde maliyeti</strong> şartnamede yazmadığı için kendi işletme bilginizi girin (TL tutarlarını noktasız yazın).
       </p>
-      <details><summary>Yüklenen kaynak metin</summary><pre className="source-text">{scan.order.rawDocumentText}</pre></details>
+      <div className="review-layout">
+        {scan.order.rawDocumentText && <aside><span className="section-kicker">Kaynak metin</span>
+          <pre className="source-text" tabIndex={0}>{scan.order.rawDocumentText}</pre></aside>}
       <div className="grid gap-4 sm:grid-cols-2 my-4">
         {(Object.keys(fields) as Field[]).map((key) => {
           const isInternal = internalFields.has(key);
@@ -147,6 +149,7 @@ export function OrderEditor({ scan, save, cancel }: {
             </label>
           );
         })}
+      </div>
       </div>
       {error && <p role="alert" className="text-risk">{error}</p>}
       <div className="tool-row">

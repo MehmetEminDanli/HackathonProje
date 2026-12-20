@@ -51,7 +51,7 @@ export function DecisionCockpit({
     { label: "Sipariş Tutarı (Gelir)", value: (p) => p.revenueTry },
     { label: "Malzeme ve Üretim Gideri", value: (p) => p.totalDirectCostTry },
     { label: "Faiz, Ceza ve Kur Gideri", value: (p) => p.financingCostTry + p.penaltyCostTry + p.fxShockCostTry },
-    { label: "En yüksek nakit ihtiyacı", value: (p) => p.peakCashNeedWithAdvanceTry },
+    { label: "Nakit ihtiyacı", value: (p) => p.peakCashNeedWithAdvanceTry },
   ];
 
   const extraRows: { label: string; value: (p: PlanComparisonResult) => number }[] = [
@@ -64,23 +64,7 @@ export function DecisionCockpit({
 
   return (
     <>
-      {/* 1. Net Patron Karar Şeridi */}
-      <section className={`decision-strip tone-${tone}`} aria-label="Karar sonucu">
-        <div className="decision-icon"><DecisionIcon size={24} /></div>
-        <div className="decision-copy" aria-live="polite" aria-atomic="true">
-          <div className="decision-tag">{mode}</div>
-          <h2>{decisionHeadline}</h2>
-          <p>{decisionDetail}</p>
-        </div>
-        {report.unverifiedCriticalCount > 0 && (
-          <button type="button" className="review-link" onClick={() => onNavigate("clauses")}>
-            <TriangleAlert size={16} /> {report.unverifiedCriticalCount} madde onay bekliyor <ArrowRight size={15} />
-          </button>
-        )}
-      </section>
-
-      {/* 2. Sadece 3 Büyük Patron Rakamı */}
-      <dl className="metrics-panel metrics-three">
+      <dl className="dashboard-stats finance-stats">
         <div>
           <dt><Activity size={16} /> Net katkı</dt>
           <dd key={net} className={net > 0 ? "text-success" : "text-risk"}>
@@ -92,13 +76,13 @@ export function DecisionCockpit({
         </div>
 
         <div>
-          <dt><Wallet size={16} /> En yüksek nakit ihtiyacı</dt>
+          <dt><Wallet size={16} /> Nakit ihtiyacı</dt>
           <dd key={plan.peakCashNeedWithAdvanceTry} className={plan.exceedsCashLimit ? "text-risk" : ""}>
             {formatMillions(plan.peakCashNeedWithAdvanceTry)}
           </dd>
           <dd className="metric-caption">
             <span className="limit-caption">
-              <span>Limitiniz: {formatMillions(lead.cashLimitTry)}</span>
+              <span>Limit: {formatMillions(lead.cashLimitTry)}</span>
               <span>%{formatNumber(limitUse)}</span>
             </span>
             <span className="limit-track" aria-hidden="true">
@@ -117,17 +101,26 @@ export function DecisionCockpit({
             {formatMoney(plan.minimumRequiredAdvanceTry)} · Mevcut avans: %{formatNumber(input.advancePercent)}
           </dd>
         </div>
+        <div className={`verdict-card tone-${tone}`} aria-live="polite">
+          <dt><DecisionIcon size={16} /> Karar ve risk</dt>
+          <dd>{report.status === "REJECT" ? "Reddet" : report.status === "NEGOTIATE_ADVANCE" ? "Avans iste" : report.operationallyReady ? "Kabul" : "Koşullu kabul"}</dd>
+          <dd className="metric-caption">{decisionHeadline}</dd>
+        </div>
       </dl>
 
       {/* 3. Nakit Grafiği + 3 Basit Kaydırıcı */}
-      <div className="analysis-grid">
+      <div className="finance-body">
         <section className="panel chart-panel" aria-labelledby="cash-heading">
           <div className="panel-heading">
             <div>
-              <h2 id="cash-heading"><Activity size={18} /> Nakit akışı · {plan.timeline.at(-1)?.day} gün</h2>
-              <p>Milyon ₺ · Kesikli çizginin altı nakit limitini aşar.</p>
+              <span className="section-kicker">Finansal görünüm</span>
+              <h2 id="cash-heading">Nakit akışı projeksiyonu</h2>
+              <p>{mode} · {plan.timeline.at(-1)?.day} gün · Milyon ₺</p>
             </div>
             <div className="chart-legend">
+              <strong className={plan.exceedsCashLimit ? "text-risk" : "text-success"}>
+                {formatMillions(Math.abs(lead.cashLimitTry - plan.peakCashNeedWithAdvanceTry))} {plan.exceedsCashLimit ? "limit aşımı" : "kullanılabilir limit"}
+              </strong>
               <span><i className="balance-key" /> Kasa bakiyesi</span>
               <span><i className="legend-limit" style={{ borderColor: plan.exceedsCashLimit ? "var(--danger-chart)" : "var(--green)" }} /> {formatMillions(lead.cashLimitTry)} limit</span>
             </div>
@@ -150,11 +143,11 @@ export function DecisionCockpit({
       </div>
 
       {/* 4. Sade 5 Satırlık Kıyaslama + Özet Yorum */}
-      <div className="analysis-grid secondary-grid">
+      <div className="finance-bottom">
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2><Landmark size={18} /> Tek Başına mı, Ortakla mı?</h2>
+              <h2><Landmark size={18} /> Üretim ve maliyet karşılaştırması</h2>
               <p>Temel gider ve kazanç karşılaştırması (vergi ve genel gider hariç)</p>
             </div>
           </div>
@@ -234,6 +227,7 @@ export function DecisionCockpit({
             </button>
           </div>
 
+          <div className={`panel-note tone-${tone}`}><DecisionIcon size={18} />{decisionDetail}</div>
           <ul className="reason-list">
             {report.reasons.map((reason, index) => <li key={index}>{reason}</li>)}
           </ul>
@@ -244,7 +238,7 @@ export function DecisionCockpit({
 
           <div className="next-step-bar">
             <button type="button" className="primary-button" onClick={() => onNavigate("clauses")}>
-              Onay ve Tutanağa Geç <ArrowRight size={15} />
+              Onay ve tutanak {report.unverifiedCriticalCount > 0 && `· ${report.unverifiedCriticalCount} açık`} <ArrowRight size={15} />
             </button>
           </div>
         </section>
