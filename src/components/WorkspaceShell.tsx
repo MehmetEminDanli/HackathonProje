@@ -2,19 +2,18 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, Leaf, FileCheck, ChevronDown, ChevronRight, ClipboardList, Database, Factory, FileSearch,
-  LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X,
+  ChevronDown, ChevronRight, ClipboardList, Compass, Factory, FileCheck, FileSearch,
+  Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, Upload, Wallet, X,
 } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
 import type { OrderRequirement } from "@/types/domain";
 
 export const views = [
-  { id: "tender", label: "İhale gir", icon: ClipboardList },
-  { id: "cockpit", label: "Genel Bakış", icon: LayoutDashboard },
-  { id: "clauses", label: "İhaleler ve siparişler", icon: FileSearch },
-  { id: "workshops", label: "Firma eşleştirme", icon: Factory },
-  { id: "finance", label: "Finans ve Risk", icon: Activity },
-  { id: "impact", label: "Sürdürülebilirlik", icon: Leaf },
-  { id: "records", label: "Karar ve Raporlar", icon: FileCheck },
+  { id: "discover", label: "İhale Fırsatları", group: "opportunities", icon: Compass },
+  { id: "tender", label: "Belge Yükle", group: "opportunities", icon: Upload },
+  { id: "workshops", label: "Üretim Ortakları", group: "workflow", icon: Factory },
+  { id: "cockpit", label: "Kâr ve Nakit", group: "workflow", icon: Wallet },
+  { id: "clauses", label: "Onay ve Tutanak", group: "workflow", icon: FileCheck },
 ] as const;
 
 export type WorkspaceView = (typeof views)[number]["id"];
@@ -37,7 +36,6 @@ export function WorkspaceShell({
   const [dark, setDark] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
 
-
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
@@ -51,41 +49,63 @@ export function WorkspaceShell({
     return () => desktop.removeEventListener("change", closeDrawer);
   }, []);
 
+  const currentViewLabel = views.find((item) => item.id === view)?.label ?? "";
+  const opportunityViews = views.filter((item) => item.group === "opportunities");
+  const workflowViews = views.filter((item) => item.group === "workflow");
+
+  function renderNavGroup(
+    title: string,
+    items: readonly (typeof views)[number][],
+    compact: boolean,
+    mobile: boolean
+  ) {
+    return (
+      <div className="sidebar-group">
+        {!compact && <p className="sidebar-label">{title}</p>}
+        {items.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className="sidebar-link"
+            aria-current={view === id ? "page" : undefined}
+            aria-label={label}
+            title={compact ? label : undefined}
+            onClick={() => {
+              if (mobile) drawer.current?.close();
+              onView(id);
+            }}
+          >
+            <Icon size={18} />
+            {!compact && <span>{label}</span>}
+            {id === "discover" && (
+              <span className="sidebar-pill" aria-hidden="true">{orders.length}</span>
+            )}
+            {id === "clauses" && openClauses > 0 && (
+              <span className="sidebar-count" aria-hidden="true">{openClauses}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   function navigation(compact: boolean, mobile: boolean) {
     return (
       <>
         <div className="sidebar-brand">
-          <div className="brand-icon"><Factory size={20} strokeWidth={1.8} /></div>
-          {!compact && <div><strong>KOBİ-Konsorsiyum</strong><small>Ortak üretim kararı</small></div>}
+          <BrandLogo size={34} />
+          {!compact && (
+            <div>
+              <strong>OrtakHat</strong>
+              <small>Sanayi &amp; Nakit Karar Ağı</small>
+            </div>
+          )}
         </div>
         <nav aria-label="Ana navigasyon" className="sidebar-nav">
-          {!compact && <p className="sidebar-label">Çalışma alanı</p>}
-          {views.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className="sidebar-link"
-              aria-current={view === id ? "page" : undefined}
-              aria-label={label}
-              title={compact ? label : undefined}
-              onClick={() => {
-                if (mobile) drawer.current?.close();
-                onView(id);
-              }}
-            >
-              <Icon size={18} />
-              {!compact && <span>{label}</span>}
-              {id === "clauses" && openClauses > 0 && (
-                <span className="sidebar-count" aria-hidden="true">{openClauses}</span>
-              )}
-            </button>
-          ))}
+          {renderNavGroup("Fırsatlar", opportunityViews, compact, mobile)}
+          {renderNavGroup("Karar Akışı", workflowViews, compact, mobile)}
         </nav>
         <div className="sidebar-footer">
-          <div className="sidebar-demo" title="Yerel çalışma alanı verisi">
-            <Database size={16} />
-            {!compact && <div><strong>Yerel çalışma alanı</strong><small>Bu tarayıcıda saklanır</small></div>}
-          </div>
           {!mobile && (
             <button
               type="button"
@@ -131,18 +151,18 @@ export function WorkspaceShell({
             <div className="breadcrumb">
               <button type="button" className="icon-button mobile-menu" aria-label="Menüyü aç"
                 aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={19} /></button>
-              <span className="breadcrumb-root">KOBİ-Konsorsiyum</span>
+              <span className="breadcrumb-root">OrtakHat</span>
               <ChevronRight className="breadcrumb-root" size={14} />
-              <span>{order.custom ? "Yerel sipariş" : "Sentetik demo"}</span>
+              <span>{currentViewLabel}</span>
             </div>
             <div className="top-actions">
               <label className="order-select">
-                <span className="sr-only">Talep dosyası</span>
+                <span className="sr-only">Aktif ihale dosyası</span>
                 <FileSearch size={16} aria-hidden="true" />
                 <select value={order.id} onChange={(event) => onOrder(event.target.value)}>
                   {orders.map((item) => (
                     <option value={item.id} key={item.id}>
-                      {item.custom ? item.title : item.channel === "private_rfq" ? "Özel RFQ" : "Kamu alımı"} · {item.code.split(" ")[0]}
+                      {item.title.length > 34 ? item.title.slice(0, 34) + "…" : item.title} · {item.code.split(" ")[0]}
                     </option>
                   ))}
                 </select>
@@ -153,7 +173,7 @@ export function WorkspaceShell({
                 {dark ? <Sun size={17} /> : <Moon size={17} />}
               </button>
               <button type="button" className="primary-button summary-button" onClick={onSummary}>
-                <ClipboardList size={17} /><span>İş bölümü tutanağı</span>
+                <ClipboardList size={17} /><span>Karar Tutanağı</span>
               </button>
             </div>
           </div>

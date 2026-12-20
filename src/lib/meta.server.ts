@@ -12,11 +12,11 @@ export function structured(name: string, instruction: string, data: string, sche
   if (existing) return existing.result;
   if (cache.size >= 64) return Promise.resolve(null);
   const result = fetch("https://api.meta.ai/v1/chat/completions", {
-    method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(18000),
+    method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(30000),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "muse-spark-1.3", reasoning_effort: "low",
-      max_completion_tokens: name === "rfq" ? 2600 : 800,
+      model: "muse-spark-1.3", reasoning_effort: "minimal",
+      max_completion_tokens: name === "rfq" ? 5000 : 2400,
       messages: [{ role: "system", content: instruction }, { role: "user", content: data }],
       response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
     }),

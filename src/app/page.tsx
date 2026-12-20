@@ -3,19 +3,20 @@
 import { OrderEditor, type Scan } from "@/components/OrderEditor";
 import { fields, type Field, type Draft } from "@/lib/rfq";
 import { useEffect, useState } from "react";
-import { CalendarDays, Clock3, Package, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, Package, Trash2, Wallet } from "lucide-react";
 import { ClauseVerifier } from "@/components/ClauseVerifier";
 import { DecisionCockpit } from "@/components/DecisionCockpit";
 import { formatMillions, formatNumber } from "@/components/decisionPresentation";
 import { HandoverSummaryModal } from "@/components/HandoverSummaryModal";
 import { PublicTenderNotice } from "@/components/PublicTenderNotice";
+import { TenderDiscovery } from "@/components/TenderDiscovery";
 import { WorkshopSelector } from "@/components/WorkshopSelector";
-import { Actions, Comparison } from "@/components/DecisionTools";
+import { Actions } from "@/components/DecisionTools";
 import { PartnerEditor } from "@/components/PartnerEditor";
 import { views, WorkspaceShell, type WorkspaceView } from "@/components/WorkspaceShell";
 import { SAMPLE_ORDERS, SAMPLE_WORKSHOPS } from "@/data/sampleScenarios";
 import { evaluateOrderDecision } from "@/lib/decisionEngine";
-import type { WorkshopPartner, ExtractedClause, StressScenarioInput } from "@/types/domain";
+import type { WorkshopPartner, ExtractedClause, OrderRequirement, StressScenarioInput } from "@/types/domain";
 
 const [lead, ...samples] = SAMPLE_WORKSHOPS;
 
@@ -31,23 +32,14 @@ const standardInput: StressScenarioInput = {
   selectedPartnerId: "firm-b",
 };
 
-const presets = [
-  { id: "no_advance", label: "Peşin ödeme yok", input: { ...standardInput, advancePercent: 0 } },
-  { id: "normal_25", label: "%25 avans", input: standardInput },
-  { id: "shock_reject", label: "%25 avans · Malzeme +%10 · Ödeme 30 gün geç", input: { ...standardInput, materialCostShockPercent: 10, collectionDelayDays: 30 } },
-
-] as const;
-
-const storageKey = "kobi.workspace.v1";
+const storageKey = "ortakhat.workspace.v2";
 interface Scenario {
   input: StressScenarioInput;
-  preset: string;
-  baseline?: StressScenarioInput;
 }
-interface RecordEntry { orderId: string; date: string; text: string }
+interface RecordEntry { id?: string; orderId: string; title?: string; date: string; text: string }
 
 export default function HomePage() {
-  const [view, setView] = useState<WorkspaceView>("tender");
+  const [view, setView] = useState<WorkspaceView>("discover");
   const [orders, setOrders] = useState(SAMPLE_ORDERS);
   const [scan, setScan] = useState<Scan | null>(null);
   const [activeOrderId, setActiveOrderId] = useState(SAMPLE_ORDERS[0].id);
@@ -69,8 +61,33 @@ export default function HomePage() {
       if (raw) {
         const saved = JSON.parse(raw);
         if (!saved.orders?.length || !saved.candidates?.length || !saved.scenarios || !Array.isArray(saved.history)) throw Error();
-        setOrders(saved.orders);
-        setCandidates(saved.candidates);
+
+        const sampleOrderById = new Map(SAMPLE_ORDERS.map((o) => [o.id, o]));
+        const savedOrders = saved.orders as OrderRequirement[];
+        const savedOrderIds = new Set(savedOrders.map((o) => o.id));
+        const refreshedOrders = [
+          ...savedOrders.map((o) => {
+            if (o.custom) return o;
+            const fresh = sampleOrderById.get(o.id);
+            return fresh ? { ...fresh, extractedClauses: o.extractedClauses } : o;
+          }),
+          ...SAMPLE_ORDERS.filter((o) => !savedOrderIds.has(o.id)),
+        ];
+
+        const sampleById = new Map(samples.map((w) => [w.id, w]));
+        const savedCandidates = saved.candidates as WorkshopPartner[];
+        const savedIds = new Set(savedCandidates.map((w) => w.id));
+        const refreshedCandidates = [
+          ...savedCandidates.map((w) => {
+            if (w.localProfile) return w;
+            const fresh = sampleById.get(w.id);
+            return fresh ? { ...fresh } : w;
+          }),
+          ...samples.filter((w) => !savedIds.has(w.id)),
+        ];
+
+        setOrders(refreshedOrders);
+        setCandidates(refreshedCandidates);
         setScenarios(saved.scenarios);
         setActiveOrderId(saved.activeOrderId);
         setHistory(saved.history);
@@ -90,21 +107,11 @@ export default function HomePage() {
     }
   }, [ready, orders, candidates, scenarios, activeOrderId, history]);
 
-  const order = orders.find(item => item.id === activeOrderId) ?? orders[0];
-  const scenario = scenarios[order.id] ?? { input: standardInput, preset: "normal_25" };
-  const { input, preset: activePreset } = scenario;
-  const partner = candidates.find(item => item.id === input.selectedPartnerId) ?? null;
+  const order = orders.find((item) => item.id === activeOrderId) ?? orders[0];
+  const scenario = scenarios[order.id] ?? { input: standardInput };
+  const { input } = scenario;
+  const partner = candidates.find((item) => item.id === input.selectedPartnerId) ?? null;
   const report = evaluateOrderDecision(order, lead, partner, input);
-  const baseline = scenario.baseline ?? { ...standardInput, subcontractorUnits: order.custom
-    ? Math.max(0, order.quantity - Math.floor(lead.confirmedAvailableHours / order.hoursPerUnit)) : 400 };
-  const baseReport = evaluateOrderDecision(order, lead, candidates.find(w => w.id === baseline.selectedPartnerId) ?? null, baseline);
-  const comparisons = candidates.map(workshop => ({
-    workshop, plan: evaluateOrderDecision(order, lead, workshop, { ...input, selectedPartnerId: workshop.id }).sharedPlan,
-  }));
-  const ranked = comparisons.filter(item => item.plan.feasibleCapacity && item.plan.netContributionAfterFinanceAndShockTry > 0)
-    .sort((a,b) => Number(a.plan.exceedsCashLimit) - Number(b.plan.exceedsCashLimit) ||
-      b.plan.netContributionAfterFinanceAndShockTry - a.plan.netContributionAfterFinanceAndShockTry);
-  const best = ranked[0];
 
   function navigate(next: WorkspaceView) {
     setEditing(null);
@@ -121,48 +128,109 @@ export default function HomePage() {
     } : item));
   }
 
+  function verifyAllClauses() {
+    setOrders((current) => current.map((item) => item.id === order.id ? {
+      ...item,
+      extractedClauses: item.extractedClauses.map((clause) => ({ ...clause, verifiedByHuman: true })),
+    } : item));
+  }
+
+  function approveSelectedTechnical() {
+    setOrders((current) => current.map((item) => {
+      if (item.id !== order.id) return item;
+      const approvals = new Set(item.technicalApprovals ?? []);
+      approvals.add(lead.id);
+      if (partner) approvals.add(partner.id);
+      return { ...item, technicalApprovals: [...approvals] };
+    }));
+  }
+
   function replaceClauses(clauses: ExtractedClause[], source: string, draft: Draft, analysisMode = "Manuel giriş") {
     const id = crypto.randomUUID();
-    setScan({ draft, order: {
-      ...order, analysisMode, evidence: draft, id, code: "S-" + id.slice(0,6), title: "Yeni üretim talebi", buyerMaskedName: "Belirtilmedi",
-      channel: "private_rfq", publicRules: undefined, rawDocumentText: source, extractedClauses: clauses,
-    } });
+    setScan({
+      draft,
+      order: {
+        ...order, analysisMode, evidence: draft, id, code: "S-" + id.slice(0, 6), title: draft.product.value || "Yeni üretim talebi",
+        buyerMaskedName: "Belirtilmedi", channel: "private_rfq", publicRules: undefined, rawDocumentText: source, extractedClauses: clauses,
+      },
+    });
   }
 
   function newTender() {
-    const draft = Object.fromEntries(Object.keys(fields).map(key => [key, { value: "", quote: "" }])) as Draft;
-    replaceClauses((["permission","paymentAfterAcceptanceDays","penalty","toleranceSpec","sampleRule","drawingReleaseRule"] as Field[]).map(key => ({
+    const draft = Object.fromEntries(Object.keys(fields).map((key) => [key, { value: "", quote: "" }])) as Draft;
+    replaceClauses((["permission", "paymentAfterAcceptanceDays", "penalty", "toleranceSpec", "sampleRule", "drawingReleaseRule"] as Field[]).map((key) => ({
       id: key, label: fields[key], value: "", sourceQuote: "", sourceRef: "Manuel giriş", severity: "critical", verifiedByHuman: false,
     })), "", draft);
   }
 
   function editOrder() {
-    const values = { ...order, penalty: order.penaltyRatePerDay * 100,
-      permission: order.subcontractingAllowed === null ? "" : order.subcontractingAllowed ? "yes" : "no" };
-    const draft = Object.fromEntries((Object.keys(fields) as Field[]).map(key => [key, {
-      value: String(values[key] ?? ""), model: order.evidence?.[key]?.model, quote: order.evidence?.[key]?.quote ?? order.extractedClauses.find(c => c.id === key)?.sourceQuote ?? "",
+    const values = {
+      ...order,
+      penalty: order.penaltyRatePerDay * 100,
+      permission: order.subcontractingAllowed === null ? "" : order.subcontractingAllowed ? "yes" : "no",
+    };
+    const draft = Object.fromEntries((Object.keys(fields) as Field[]).map((key) => [key, {
+      value: String(values[key] ?? ""), model: order.evidence?.[key]?.model, quote: order.evidence?.[key]?.quote ?? order.extractedClauses.find((c) => c.id === key)?.sourceQuote ?? "",
     }])) as Draft;
     setScan({ order, draft });
   }
 
-  if (scan) return <main className="work-content"><OrderEditor scan={scan} cancel={() => setScan(null)}
-    save={next => {
-      setOrders(current => [...current.filter(item => item.id !== next.id), next]);
-      setActiveOrderId(next.id);
-      const previous = scenarios[next.id]?.input;
-      const units = Math.max(0, next.quantity - Math.floor(lead.confirmedAvailableHours / next.hoursPerUnit));
-      const updated = { ...(previous ?? standardInput), subcontractorUnits: previous && next.quantity === order.quantity && next.hoursPerUnit === order.hoursPerUnit ? previous.subcontractorUnits : units };
-      setScenarios(current => ({ ...current, [next.id]: { input: updated, preset: "custom" } }));
-      setScan(null);
-      navigate("workshops");
-    }} /></main>;
+  if (scan) {
+    return (
+      <main className="work-content">
+        <OrderEditor
+          scan={scan}
+          cancel={() => setScan(null)}
+          save={(next) => {
+            setOrders((current) => [...current.filter((item) => item.id !== next.id), next]);
+            setActiveOrderId(next.id);
+            const previous = scenarios[next.id]?.input;
+            const units = Math.max(0, next.quantity - Math.floor(lead.confirmedAvailableHours / next.hoursPerUnit));
+            const updated = {
+              ...(previous ?? standardInput),
+              subcontractorUnits: previous && next.quantity === order.quantity && next.hoursPerUnit === order.hoursPerUnit ? previous.subcontractorUnits : units,
+            };
+            setScenarios((current) => ({ ...current, [next.id]: { input: updated } }));
+            setScan(null);
+            navigate("workshops");
+          }}
+        />
+      </main>
+    );
+  }
 
   function changeInput(next: StressScenarioInput) {
-    setScenarios(current => ({ ...current, [order.id]: { ...scenario, input: next, preset: "custom" } }));
+    setScenarios((current) => ({ ...current, [order.id]: { input: next } }));
   }
 
   function selectPartner(id: string) {
     changeInput({ ...input, selectedPartnerId: id });
+  }
+
+  function deleteCustomOrder(orderId: string) {
+    setOrders((current) => {
+      const next = current.filter((item) => item.id !== orderId || !item.custom);
+      if (activeOrderId === orderId) {
+        setActiveOrderId(next[0]?.id ?? SAMPLE_ORDERS[0].id);
+      }
+      return next;
+    });
+  }
+
+  function handleSelectDiscoveredOrder(
+    picked: OrderRequirement,
+    recommendedPartnerId?: string,
+    recommendedUnits?: number
+  ) {
+    setActiveOrderId(picked.id);
+    const existing = scenarios[picked.id]?.input ?? standardInput;
+    const nextInput: StressScenarioInput = {
+      ...existing,
+      ...(recommendedPartnerId ? { selectedPartnerId: recommendedPartnerId } : {}),
+      ...(recommendedUnits !== undefined ? { subcontractorUnits: recommendedUnits } : {}),
+    };
+    setScenarios((current) => ({ ...current, [picked.id]: { input: nextInput } }));
+    navigate("workshops");
   }
 
   const tenderNotice = order.channel === "public_tender"
@@ -170,136 +238,270 @@ export default function HomePage() {
 
   return (
     <>
-      <WorkspaceShell view={view} onView={navigate} order={order} orders={orders}
-        onOrder={id => { setEditing(null); setActiveOrderId(id); }} openClauses={report.unverifiedCriticalCount}
-        onSummary={() => setShowSummary(true)}>
-        {view === "tender" ? <div className="tender-start">
-          <h1 id="page-title">İhalenize uygun üretici bulun</h1>
-          <p>Şartnameyi yapıştırın, çıkan bilgileri kontrol edin ve üretim ortaklarını karşılaştırın.</p>
-          <section className="panel">
-            <ClauseVerifier standalone key={order.id} rawDocumentText="" isCustomSource={false} order={order}
-              clauses={[]} onToggleVerify={toggleClause} onReplaceClauses={replaceClauses} />
-            <button className="secondary-button" onClick={newTender}>Metin olmadan elle gir</button>
-          </section>
-          <p>Yalnızca örnek firmalar ve bu tarayıcıya eklediğiniz şirketler karşılaştırılır. Kamu ihalesi yeterliliği ayrıca incelenmelidir.</p>
-          <button className="secondary-button" onClick={() => navigate("workshops")}>
-            {order.custom ? "Kayıtlı" : "Örnek"} dosyanın firmalarını gör · {order.title} →
-          </button>
-        </div> : <section className="page-heading" aria-labelledby="page-title">
-          <div>
-            <h1 id="page-title">{views.find(item => item.id === view)?.label}</h1>
-            <p className="order-title">{order.title}</p>
+      <WorkspaceShell
+        view={view}
+        onView={navigate}
+        order={order}
+        orders={orders}
+        onOrder={(id) => { setEditing(null); setActiveOrderId(id); }}
+        openClauses={report.unverifiedCriticalCount}
+        onSummary={() => setShowSummary(true)}
+      >
+        {/* 1. İHALE FIRSATLARI (Otomatik İhale Önerileri) */}
+        {view === "discover" && (
+          <TenderDiscovery
+            orders={orders}
+            activeOrderId={order.id}
+            lead={lead}
+            candidates={candidates}
+            baseInput={standardInput}
+            onSelectOrder={handleSelectDiscoveredOrder}
+            onDeleteOrder={deleteCustomOrder}
+            onGoUpload={() => navigate("tender")}
+          />
+        )}
+
+        {/* 2. BELGE YÜKLE */}
+        {view === "tender" && (
+          <div className="tender-start">
+            <h1 id="page-title">İhale veya Sipariş Belgesi Yükleyin</h1>
+            <p>Şartname PDF&apos;ini yükleyin ya da metni yapıştırın; sistem şartları çıkarıp uygun üretim ortaklarını ve nakit ihtiyacını hesaplasın.</p>
+            <section className="panel">
+              <ClauseVerifier
+                standalone
+                key={order.id}
+                rawDocumentText=""
+                isCustomSource={false}
+                order={order}
+                clauses={[]}
+                onToggleVerify={toggleClause}
+                onReplaceClauses={replaceClauses}
+              />
+              <div className="tender-start-actions">
+                <button type="button" className="secondary-button" onClick={newTender}>
+                  Metin olmadan elle gir
+                </button>
+                <button type="button" className="secondary-button" onClick={() => navigate("discover")}>
+                  Otomatik ihale fırsatlarına dön <ArrowRight size={15} />
+                </button>
+              </div>
+            </section>
           </div>
-          <dl className="order-facts">
-            <div><dt><Package size={14} /> Miktar</dt><dd>{formatNumber(order.quantity)} adet</dd></div>
-            <div><dt><Wallet size={14} /> Sipariş tutarı</dt><dd>{formatMillions(order.totalRevenueTry)}</dd></div>
-            <div><dt><CalendarDays size={14} /> Teslim</dt><dd>{order.deliveryDays} gün</dd></div>
-            <div><dt><Clock3 size={14} /> Ödeme vadesi</dt><dd>Kabul +{order.paymentAfterAcceptanceDays} gün</dd></div>
-          </dl>
-        </section>}
+        )}
+
+        {view !== "tender" && view !== "discover" && (
+          <section className="page-heading" aria-labelledby="page-title">
+            <div>
+              <h1 id="page-title">{views.find((item) => item.id === view)?.label}</h1>
+              <p className="order-title">{order.title}</p>
+            </div>
+            <dl className="order-facts">
+              <div><dt><Package size={14} /> Miktar</dt><dd>{formatNumber(order.quantity)} adet</dd></div>
+              <div><dt><Wallet size={14} /> Tutar</dt><dd>{formatMillions(order.totalRevenueTry)}</dd></div>
+              <div><dt><CalendarDays size={14} /> Teslim</dt><dd>{order.deliveryDays} gün</dd></div>
+              <div><dt><Clock3 size={14} /> Ödeme</dt><dd>Kabul +{order.paymentAfterAcceptanceDays} gün</dd></div>
+            </dl>
+          </section>
+        )}
 
         {warning && <p role="alert" className="text-risk">{warning}</p>}
-        {view === "cockpit" && <div className="overview-line">
-          <span>{order.custom ? "Yerel talep · Örnek ana üretici" : "Üretim dağılımı"}</span>
-          <span>{report.plan === report.sharedPlan ? partner?.alias.split(" — ")[0] + " · " + input.subcontractorUnits + " adet" : "Tekli plan"}</span>
-          <button onClick={() => navigate("workshops")}>Üretim planını incele →</button>
-          <button onClick={() => navigate("records")}>Karar ve işlemler →</button>
-        </div>}
-        {view === "finance" && <>
-          <div className="tool-row"><span>Başlangıç · %{baseline.advancePercent} avans · {baseline.subcontractorUnits} adet fason · Güncel profiller</span>
-            <button className="secondary-button" onClick={() => setScenarios(current => ({ ...current, [order.id]: { ...scenario, baseline: input } }))}>Güncel ayarları başlangıç yap</button></div>
-          <Comparison baseline={baseReport} current={report} />
-        </>}
-        {view === "records" && <>
-          <Actions key={order.id} report={report} order={order} navigate={navigate} />
-          <div className="tool-row"><button className="primary-button" onClick={() => setShowSummary(true)}>Güncel raporu aç ve kaydet</button></div>
-          <section className="panel actions"><h2>Kaydedilmiş kararlar</h2>
-            {!history.some(entry => entry.orderId === order.id) && <p>Bu sipariş için kayıt yok.</p>}
-            {history.filter(entry => entry.orderId === order.id).map((entry,index) => <details key={index}><summary>{entry.date}</summary><pre className="summary-text">{entry.text}</pre></details>)}
-          </section>
-        </>}
-        {["cockpit","finance","impact"].includes(view) && (
-          <>
-            <DecisionCockpit view={view}
-              order={order} lead={lead} partner={partner} input={input} report={report}
-              presets={presets} activePreset={activePreset}
-              onPreset={(id) => {
-                const preset = presets.find((item) => item.id === id);
-                if (preset) {
-                  const { advancePercent, materialCostShockPercent, collectionDelayDays } = preset.input;
-                  const updated = { ...input, advancePercent, materialCostShockPercent, collectionDelayDays };
-                  setScenarios(current => ({ ...current, [order.id]: { ...scenario, input: updated, preset: preset.id } }));
-                }
-              }}
-              onChange={changeInput} onNavigate={navigate}
-            />
 
+        {/* 3. ÜRETİM ORTAKLARI */}
+        {view === "workshops" && (
+          <>
+            {editing ? (
+              <PartnerEditor
+                profile={editing === "new" ? undefined : editing}
+                cancel={() => setEditing(null)}
+                save={(profile) => {
+                  setCandidates((current) => [...current.filter((w) => w.id !== profile.id), profile]);
+                  setOrders((current) => current.map((item) => ({
+                    ...item,
+                    technicalApprovals: item.technicalApprovals?.filter((id) => id !== profile.id),
+                  })));
+                  setEditing(null);
+                }}
+              />
+            ) : (
+              <div className="tool-row">
+                <button type="button" className="primary-button" onClick={() => setEditing("new")}>
+                  + Yeni Atölye Ekle
+                </button>
+                <button type="button" className="secondary-button" onClick={() => navigate("cockpit")}>
+                  Kâr ve Nakde Geç <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+
+            {(order.custom || candidates.some((w) => w.localProfile)) && (
+              <section className="panel">
+                <div className="tool-row" style={{ justifyContent: "space-between", marginBottom: "8px" }}>
+                  <p style={{ margin: 0 }}>
+                    <strong>Teknik &amp; Numune Kontrolü:</strong> {order.toleranceSpec} · Rev. {order.revision}
+                  </p>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      const approvedIds = [lead, ...candidates]
+                        .filter((w) => w.sampleApproved && (!order.revision || !w.sampleRevision || w.sampleRevision === order.revision))
+                        .map((w) => w.id);
+                      setOrders((current) => current.map((item) => item.id === order.id ? { ...item, technicalApprovals: approvedIds } : item));
+                    }}
+                  >
+                    Uygun Tüm Üreticileri Tek Tıkla Onayla
+                  </button>
+                </div>
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {[lead, ...candidates].filter((w) => order.custom || w.localProfile).map((w) => (
+                    <label key={w.id} className="block text-xs">
+                      <input
+                        type="checkbox"
+                        checked={order.technicalApprovals?.includes(w.id) ?? false}
+                        onChange={(event) => {
+                          const approvals = new Set(order.technicalApprovals);
+                          if (event.target.checked) approvals.add(w.id);
+                          else approvals.delete(w.id);
+                          setOrders((current) => current.map((item) => item.id === order.id ? { ...item, technicalApprovals: [...approvals] } : item));
+                        }}
+                      />{" "}
+                      {w.alias.split(" — ")[0]} · teknik &amp; numune uygun
+                    </label>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <WorkshopSelector
+              onEdit={(w) => { setEditing(w); window.scrollTo(0, 0); }}
+              onInspectPlan={(partnerId) => { selectPartner(partnerId); navigate("cockpit"); }}
+              input={input}
+              order={order}
+              lead={lead}
+              candidates={candidates}
+              selectedPartner={partner}
+              subcontractorUnits={input.subcontractorUnits}
+              report={report}
+              onSelectPartner={selectPartner}
+              onChangeUnits={(subcontractorUnits) => changeInput({ ...input, subcontractorUnits })}
+            />
             {tenderNotice}
           </>
         )}
+
+        {/* 4. KÂR VE NAKİT */}
+        {view === "cockpit" && (
+          <>
+            <DecisionCockpit
+              order={order}
+              lead={lead}
+              partner={partner}
+              input={input}
+              report={report}
+              onChange={changeInput}
+              onNavigate={navigate}
+            />
+            {tenderNotice}
+          </>
+        )}
+
+        {/* 5. ONAY VE TUTANAK */}
         {view === "clauses" && (
           <>
-          <div className="tool-row">
-          <button className="primary-button" onClick={newTender}>+ Yeni ihale veya sipariş</button>
-          {order.custom && <button className="secondary-button" onClick={editOrder}>Sipariş girdilerini düzenle</button>}
-          <span>Tarayıcıda yerel kayıt</span></div>
-          <div className="order-list">{orders.map(item => <button key={item.id} aria-pressed={order.id === item.id} onClick={() => setActiveOrderId(item.id)}>
-            <span>{item.title}</span><strong>{formatNumber(item.totalRevenueTry)} ₺</strong></button>)}</div>
-          <ClauseVerifier key={order.id} rawDocumentText={order.rawDocumentText}
-            isCustomSource={Boolean(order.custom)} order={order}
-            clauses={order.extractedClauses} onToggleVerify={toggleClause} onReplaceClauses={replaceClauses} /></>
-        )}
-        {view === "workshops" && (
-          <>
-            {!editing && <section className="panel matches">
-              <h2>Hangi firmayla çalışabilirim?</h2>
-              {order.channel === "public_tender" && <p>Kamu ihalesi için bu liste yalnızca üretim ön değerlendirmesidir. İhale yeterliliği uzman incelemesi gerektirir.</p>}
-              <p>Ana üretici örnek Firma A. {input.subcontractorUnits ? `Ortağa ayrılan miktar ${formatNumber(input.subcontractorUnits)} adet.` : "Ortağa pay ayrılmadı. Aşağıdaki miktar ayarından pay verebilirsiniz."} Makine ve teknik şartları ayrıca doğrulayın.</p>
-              {[...ranked, ...comparisons.filter(row => !ranked.includes(row))].map(row => {
-                const { workshop, plan } = row;
-                const net = plan.netContributionAfterFinanceAndShockTry;
-                return <article key={workshop.id}>
-                  <div><strong>{workshop.alias.split(" — ")[0]} · {workshop.region}</strong>
-                    <p>{workshop.localProfile ? "Kayıtlı" : "Örnek"} · {workshop.machineSpec}</p>
-                    <p className={ranked.includes(row) && !plan.exceedsCashLimit ? "text-success" : "text-risk"}>
-                      {!plan.feasibleCapacity ? plan.capacityReason : net <= 0 ? "Pozitif katkı sağlamıyor" : plan.exceedsCashLimit ? "Nakit limiti aşılıyor" : "Kapasite ve nakit limiti uygun"}
-                      {plan.feasibleCapacity && ` · Net katkı ${formatNumber(net)} ₺`}
-                    </p>
-                  </div>
-                  <button className="secondary-button" onClick={() => { selectPartner(workshop.id); navigate("cockpit"); }}>Planı incele</button>
-                </article>;
-              })}
-              <button className="secondary-button" onClick={() => navigate("clauses")}>Şartnameyi kontrol et</button>
-            </section>}
-            {editing ? <PartnerEditor profile={editing === "new" ? undefined : editing} cancel={() => setEditing(null)} save={profile => {
-              setCandidates(current => [...current.filter(w => w.id !== profile.id), profile]);
-              setOrders(current => current.map(item => ({ ...item, technicalApprovals: item.technicalApprovals?.filter(id => id !== profile.id) })));
-              setEditing(null);
-            }} /> : <div className="tool-row"><button className="primary-button" onClick={() => setEditing("new")}>+ Üretim ortağı ekle</button>
-              {best ? <button className="secondary-button" onClick={() => selectPartner(best.workshop.id)}>
-                {best.workshop.alias.split(" — ")[0]} · {formatNumber(best.plan.netContributionAfterFinanceAndShockTry)} ₺ net · {best.plan.exceedsCashLimit ? "Ek avans gerekli" : "Limit içinde en yüksek ortak katkı"}
-              </button> : <span>Bu dağılımda uygun ve pozitif katkılı ortak yok.</span>}</div>}
-            {(order.custom || candidates.some(w => w.localProfile)) && <section className="panel">
-              <p>{order.toleranceSpec} · Rev. {order.revision} · {order.sampleRule}</p>
-              {[lead,...candidates].filter(w => order.custom || w.localProfile).map(w => <label key={w.id} className="block">
-                <input type="checkbox" checked={order.technicalApprovals?.includes(w.id) ?? false}
-                  onChange={event => {
-                    const approvals = new Set(order.technicalApprovals);
-                    if (event.target.checked) approvals.add(w.id);
-                    else approvals.delete(w.id);
-                    setOrders(current => current.map(item => item.id === order.id ? { ...item, technicalApprovals: [...approvals] } : item));
-                  }} /> {w.alias.split(" — ")[0]} için teknik şartı ve numune koşulunu kontrol ettim
-              </label>)}
-            </section>}
-            <WorkshopSelector onEdit={w => { setEditing(w); window.scrollTo(0,0); }} input={input} order={order} lead={lead} candidates={candidates} selectedPartner={partner}
-              subcontractorUnits={input.subcontractorUnits} report={report}
-              onSelectPartner={selectPartner} onChangeUnits={(subcontractorUnits) => changeInput({ ...input, subcontractorUnits })} />
-            {tenderNotice}
+            <Actions
+              key={order.id}
+              report={report}
+              order={order}
+              lead={lead}
+              partner={partner}
+              navigate={navigate}
+              onApproveTechnical={approveSelectedTechnical}
+              onOpenSummary={() => setShowSummary(true)}
+            />
+
+            <div className="tool-row">
+              <button type="button" className="primary-button" onClick={() => setShowSummary(true)}>
+                Karar Tutanağını Aç ve Kaydet
+              </button>
+              <button type="button" className="secondary-button" onClick={newTender}>
+                + Yeni İhale / Sipariş
+              </button>
+              {order.custom && (
+                <button type="button" className="secondary-button" onClick={editOrder}>
+                  Sipariş Bilgilerini Düzenle
+                </button>
+              )}
+            </div>
+
+            <ClauseVerifier
+              key={order.id}
+              rawDocumentText={order.rawDocumentText}
+              isCustomSource={Boolean(order.custom)}
+              order={order}
+              clauses={order.extractedClauses}
+              onToggleVerify={toggleClause}
+              onVerifyAll={verifyAllClauses}
+              onReplaceClauses={replaceClauses}
+            />
+
+            {history.some((entry) => entry.orderId === order.id) && (
+              <section className="panel actions">
+                <div className="panel-heading" style={{ marginBottom: "6px" }}>
+                  <h2 style={{ marginBottom: 0 }}>Kaydedilmiş Onay ve Tutanaklar</h2>
+                  <button
+                    type="button"
+                    className="text-button"
+                    style={{ width: "auto", padding: "4px 8px", borderTop: 0 }}
+                    onClick={() => setHistory((current) => current.filter((entry) => entry.orderId !== order.id))}
+                  >
+                    <Trash2 size={14} /> Tümünü Sil
+                  </button>
+                </div>
+                {history
+                  .map((entry, globalIndex) => ({ entry, globalIndex }))
+                  .filter(({ entry }) => entry.orderId === order.id)
+                  .map(({ entry, globalIndex }) => (
+                    <div key={entry.id ?? globalIndex} className="saved-tutanak-row">
+                      <details className="saved-tutanak-details">
+                        <summary>
+                          <strong>{entry.title || "Karar Tutanağı"}</strong> · {entry.date}
+                        </summary>
+                        <p className="saved-tutanak-body">{entry.text}</p>
+                      </details>
+                      <button
+                        type="button"
+                        className="saved-tutanak-delete"
+                        title="Bu tutanağı sil"
+                        aria-label={`${entry.title || "Karar Tutanağı"} kaydını sil`}
+                        onClick={() =>
+                          setHistory((current) => current.filter((_, idx) => idx !== globalIndex))
+                        }
+                      >
+                        <Trash2 size={15} /> Sil
+                      </button>
+                    </div>
+                  ))}
+              </section>
+            )}
           </>
         )}
       </WorkspaceShell>
-      <HandoverSummaryModal onSave={text => setHistory(current => [{ orderId: order.id, date: new Date().toLocaleString("tr-TR"), text }, ...current])} open={showSummary} onClose={() => setShowSummary(false)}
-        order={order} lead={lead} partner={partner} input={input} report={report} />
+
+      <HandoverSummaryModal
+        onSave={(title, text) =>
+          setHistory((current) => [
+            { id: crypto.randomUUID(), orderId: order.id, title, date: new Date().toLocaleString("tr-TR"), text },
+            ...current,
+          ])
+        }
+        open={showSummary}
+        onClose={() => setShowSummary(false)}
+        order={order}
+        lead={lead}
+        partner={partner}
+        input={input}
+        report={report}
+      />
     </>
   );
 }

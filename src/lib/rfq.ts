@@ -4,7 +4,7 @@ export const fields = {
   deliveryDays: "Teslim (gün)", paymentAfterAcceptanceDays: "Kabul sonrası vade (gün)",
   penalty: "Günlük ceza (%)", permission: "Dış üretim izni", toleranceSpec: "Teknik şart",
   revision: "Çizim revizyonu", sampleRule: "Numune koşulu", drawingReleaseRule: "Çizim paylaşımı",
-  hoursPerUnit: "İşletme girdisi · saat/adet", materialCostTotalTry: "İşletme girdisi · toplam malzeme (TL)",
+  hoursPerUnit: "Parça başı makine süresi (saat/adet)", materialCostTotalTry: "Toplam hammadde maliyetiniz (TL)",
 };
 export type Field = keyof typeof fields;
 export type Draft = Record<Field, { value: string; quote: string; model?: boolean }>;
@@ -32,8 +32,8 @@ export function extractFields(text: string) {
   const permissions = lines.filter(line => /fason|alt yüklenici|dış üretim|DIŞ ÜRETİM/iu.test(line));
   const quote = permissions.join("\n");
   const value = permissions.length !== 1 ? "" :
-    /(?:yasak|kullanılamaz|izin verilmez)\.?$/iu.test(quote) ? "no" :
-    /^(?:fason|dış üretim)(?: izni)?\s*:\s*(?:izinli|serbest)\.?$/iu.test(quote) ? "yes" : "";
+    /(?:yasak|kullanılamaz|[iİ]zin verilmez)\.?$/iu.test(quote) ? "no" :
+    /^(?:fason|dış üretim)(?: [iİ]zn[iİ])?\s*:\s*(?:[iİ]zinli|serbest)\.?$/iu.test(quote) ? "yes" : "";
   draft.permission = { value, quote };
   capture("product", /^(?:ürün|konu)\s*:\s*(.+)/iu);
   capture("advance", /^(.*avans.*)$/iu);

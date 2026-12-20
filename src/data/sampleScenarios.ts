@@ -7,13 +7,13 @@ export const SAMPLE_ORDERS: OrderRequirement[] = [
     revision: "C",
     code: "PRC-2026-841 (Kodlanmış Parça)",
     channel: "private_rfq",
-    buyerMaskedName: "Alıcı Firma #M-14 (İstanbul / Makine OEM — İzinli)",
+    buyerMaskedName: "Marmara Endüstriyel Makina A.Ş. (Gebze / OEM)",
     quantity: 1000,
-    unitPriceTry: 12000,
-    totalRevenueTry: 12_000_000,
+    unitPriceTry: 60_000,
+    totalRevenueTry: 60_000_000,
     deliveryDays: 60,
     paymentAfterAcceptanceDays: 30,
-    materialCostTotalTry: 6_000_000,
+    materialCostTotalTry: 30_000_000,
     hoursPerUnit: 1,
     subcontractingAllowed: true,
     drawingReleaseRule:
@@ -21,7 +21,7 @@ export const SAMPLE_ORDERS: OrderRequirement[] = [
     toleranceSpec: "±0,02 mm CNC 5-Eksen İşleme, İlk Parça Numune Onayı Zorunlu",
     penaltyRatePerDay: 0.001, // Binde 1 / gün
     rawDocumentText: `TALEP KODU: PRC-2026-841 (REV. C)
-KONU: 1.000 adet Hidrolik Manifold Gövde İşleme
+KONU: 1.000 adet Hidrolik Manifold Gövde İşleme (Toplam 60.000.000 TL)
 TESLİM SÜRESİ: Sipariş onayından itibaren 60 takvim günü.
 DIŞ ÜRETİM / FASON İZNİ: Ana yüklenici, alıcının yazılı ön onayı ve ilk parça numune kabulü şartıyla onaylı alt atölye kullanabilir (Madde 4.1).
 ÖDEME KOŞULU: Kabul tutanağının imzalanmasından itibaren 30 gün sonra kalan bakiye ödenir; başlangıç avansı müzakereye tabidir (Madde 6.2).
@@ -37,7 +37,7 @@ GİZLİLİK: Teknik çizimler alıcı izni olmaksızın üçüncü taraflarla pa
         sourceRef: "RFQ Metni · Madde 4.1",
         severity: "info",
         verifiedByHuman: true,
-        negotiationQuestion: "Alıcı B atölyesi için çizim paylaşım iznini yazılı verdi mi?",
+        negotiationQuestion: "Alıcı, Tuzla CNC Talaşlı İmalat için çizim paylaşım iznini yazılı verdi mi?",
       },
       {
         id: "c2",
@@ -48,12 +48,12 @@ GİZLİLİK: Teknik çizimler alıcı izni olmaksızın üçüncü taraflarla pa
         sourceRef: "RFQ Metni · Madde 6.2",
         severity: "warning",
         verifiedByHuman: true,
-        negotiationQuestion: "En az %21–%25 başlangıç avansı talep edilmezse 8M TL nakit limiti aşılır.",
+        negotiationQuestion: "En az %21–%25 başlangıç avansı talep edilmezse 40M TL nakit limiti aşılır.",
       },
       {
         id: "c3",
         label: "Gecikme Cezası",
-        value: "Günlük %0,1 (Binde 1 — 12.000 TL/gün)",
+        value: "Günlük %0,1 (Binde 1 — 60.000 TL/gün)",
         sourceQuote:
           "Gecikilen her takvim günü için toplam sipariş bedelinin binde 1'i (%0,1) oranında gecikme cezası uygulanır.",
         sourceRef: "RFQ Metni · Madde 8.4",
@@ -73,8 +73,8 @@ GİZLİLİK: Teknik çizimler alıcı izni olmaksızın üçüncü taraflarla pa
       },
     ],
     logistics: {
-      baseRouteTonKm: 200, // 2 ton x 100 km
-      sharedRouteTonKm: 216, // 2 ton x 60 km + 0.8 ton x 120 km
+      baseRouteTonKm: 200,
+      sharedRouteTonKm: 216,
       baseMaterialKg: 4200,
       expectedAcceptedKg: 3990,
     },
@@ -82,15 +82,16 @@ GİZLİLİK: Teknik çizimler alıcı izni olmaksızın üçüncü taraflarla pa
   {
     id: "kik-mal-2026-4734",
     title: "Kamu Mal Alımı: Endüstriyel Vana & Bağlantı Grubu (4734 / MAİUY)",
+    revision: "C",
     code: "EKAP-TEMSİLİ-2026-09",
     channel: "public_tender",
     buyerMaskedName: "Örnek Kamu İdaresi (Temsili 4734 Mal Alımı Dosyası)",
     quantity: 1000,
-    unitPriceTry: 12000,
-    totalRevenueTry: 12_000_000,
+    unitPriceTry: 60_000,
+    totalRevenueTry: 60_000_000,
     deliveryDays: 60,
     paymentAfterAcceptanceDays: 30,
-    materialCostTotalTry: 6_000_000,
+    materialCostTotalTry: 30_000_000,
     hoursPerUnit: 1,
     subcontractingAllowed: true,
     drawingReleaseRule:
@@ -98,10 +99,10 @@ GİZLİLİK: Teknik çizimler alıcı izni olmaksızın üçüncü taraflarla pa
     toleranceSpec: "TS EN Standart Uygunluğu + TOBB Kapasite Raporu / İş Deneyimi (MAİUY 27/1-ç)",
     penaltyRatePerDay: 0.001,
     rawDocumentText: `TEMSİLİ İDARİ ŞARTNAME ÖZETİ (4734 / MAİUY 09.05.2026)
-İŞİN ADI: Endüstriyel Vana Grubu Özel İmalat Mal Alımı
+İŞİN ADI: Endüstriyel Vana Grubu Özel İmalat Mal Alımı (60.000.000 TL)
 KONSORSİYUM İZNİ: Konsorsiyumlar bu ihaleye teklif veremez; İş Ortaklığı teklif verebilir (Madde 17.2).
 MESLEKİ YETERLİK: Özel imalat kapsamında iş deneyim belgesi VEYA geçerli TOBB Kapasite Raporu sunulabilir (MAİUY 27/1-ç).
-TEMİNAT: En az %3 geçici teminat (360.000 TL), sözleşmede %6 kesin teminat (720.000 TL) aranır.`,
+TEMİNAT: En az %3 geçici teminat (1.800.000 TL), sözleşmede %6 kesin teminat (3.600.000 TL) aranır.`,
     extractedClauses: [
       {
         id: "p1",
@@ -127,9 +128,9 @@ TEMİNAT: En az %3 geçici teminat (360.000 TL), sözleşmede %6 kesin teminat (
       {
         id: "p3",
         label: "Teminat Yükü (4734 m.33 & 43)",
-        value: "%3 Geçici (360K TL) → %6 Kesin (720K TL)",
+        value: "%3 Geçici (1,80M TL) → %6 Kesin (3,60M TL)",
         sourceQuote:
-          "En az %3 geçici teminat, sözleşmede %6 kesin teminat aranır.",
+          "En az %3 geçici teminat (1.800.000 TL), sözleşmede %6 kesin teminat (3.600.000 TL) aranır.",
         sourceRef: "4734 m.33 & m.43",
         severity: "warning",
         verifiedByHuman: true,
@@ -139,7 +140,7 @@ TEMİNAT: En az %3 geçici teminat (360.000 TL), sözleşmede %6 kesin teminat (
     publicRules: {
       allowsConsortium: false,
       hasCapacityAlternative27_1c: true,
-      minExperienceTry: 4_800_000,
+      minExperienceTry: 24_000_000,
       temporaryGuaranteeRate: 0.03,
       performanceGuaranteeRate: 0.06,
       requiresLocalCertOption: true,
@@ -151,63 +152,221 @@ TEMİNAT: En az %3 geçici teminat (360.000 TL), sözleşmede %6 kesin teminat (
       expectedAcceptedKg: 3990,
     },
   },
+  {
+    id: "oem-wind-flange-2026",
+    title: "Rüzgâr Türbini Dişli Kutusu Flanş İmalatı",
+    revision: "C",
+    code: "OEM-IZM-2026-418",
+    channel: "private_rfq",
+    buyerMaskedName: "Ege Enerji ve Türbin Sistemleri A.Ş. (İzmir / OEM)",
+    quantity: 1100,
+    unitPriceTry: 67_500,
+    totalRevenueTry: 74_250_000,
+    deliveryDays: 70,
+    paymentAfterAcceptanceDays: 30,
+    materialCostTotalTry: 35_750_000,
+    hoursPerUnit: 1,
+    subcontractingAllowed: true,
+    drawingReleaseRule:
+      "Alıcı ön onayı ile yalnızca yetkili ortak atölyeye Rev. C çizimi paylaşılabilir.",
+    toleranceSpec: "±0,02 mm 5-Eksen CNC Flanş İşleme, Ultrasonik Çatlak Testi",
+    penaltyRatePerDay: 0.001,
+    rawDocumentText: `TALEP KODU: OEM-IZM-2026-418 (REV. C)
+KONU: Rüzgâr Türbini Dişli Kutusu Flanş İmalatı (1.100 adet · 74.250.000 TL)
+TESLİM SÜRESİ: Sipariş tarihinden itibaren 70 takvim günü.
+DIŞ ÜRETİM İZNİ: Onaylı alt atölye kullanımı yazılı bildirimle serbesttir.
+ÖDEME KOŞULU: Kabul tutanağından 30 gün sonra ödeme; başlangıçta %25 avans müzakere edilebilir.
+CEZAİ ŞART: Gecikilen her gün için binde 1 (%0,1) gecikme cezası uygulanır.`,
+    extractedClauses: [
+      {
+        id: "w1",
+        label: "Dış Üretim İzni",
+        value: "Yazılı bildirimle onaylı atölye serbest",
+        sourceQuote: "Onaylı alt atölye kullanımı yazılı bildirimle serbesttir.",
+        sourceRef: "RFQ · Madde 3.2",
+        severity: "info",
+        verifiedByHuman: true,
+        negotiationQuestion: "Ortak atölyenin 5-Eksen CNC ve ultrasonik test sertifikası hazır mı?",
+      },
+      {
+        id: "w2",
+        label: "Ödeme ve Avans",
+        value: "Kabul +30 gün vade · %25 avans müzakereye açık",
+        sourceQuote: "Kabul tutanağından 30 gün sonra ödeme; başlangıçta %25 avans müzakere edilebilir.",
+        sourceRef: "RFQ · Madde 5.1",
+        severity: "warning",
+        verifiedByHuman: true,
+        negotiationQuestion: "Nakit limiti için en az %25 başlangıç avansı talep edilmelidir.",
+      },
+      {
+        id: "w3",
+        label: "Gecikme Cezası",
+        value: "Günlük %0,1 (74.250 TL/gün)",
+        sourceQuote: "Gecikilen her gün için binde 1 (%0,1) gecikme cezası uygulanır.",
+        sourceRef: "RFQ · Madde 7.1",
+        severity: "critical",
+        verifiedByHuman: false,
+        negotiationQuestion: "İzmir sevkiyat süresi 70 günlük takvime dahil edildi mi?",
+      },
+    ],
+    logistics: {
+      baseRouteTonKm: 240,
+      sharedRouteTonKm: 262,
+      baseMaterialKg: 5100,
+      expectedAcceptedKg: 4845,
+    },
+  },
+  {
+    id: "ted-eu-rail-2026",
+    title: "AB İhracat İhalesi (TED): Demiryolu Fren Kaliper Gövdesi",
+    revision: "C",
+    code: "TED-DE-2026-8821",
+    channel: "private_rfq",
+    buyerMaskedName: "RheinBahn Industrial GmbH (Almanya · AB TED Akışı)",
+    quantity: 900,
+    unitPriceTry: 80_000,
+    totalRevenueTry: 72_000_000,
+    deliveryDays: 75,
+    paymentAfterAcceptanceDays: 45,
+    materialCostTotalTry: 34_500_000,
+    hoursPerUnit: 1,
+    subcontractingAllowed: true,
+    drawingReleaseRule:
+      "ISO 9001 onaylı ortak üreticilerle gizlilik sözleşmesi kapsamında teknik çizim paylaşılabilir.",
+    toleranceSpec: "EN 15085 / ±0,02 mm 5-Eksen CNC, CE Uygunluk Beyanı",
+    penaltyRatePerDay: 0.001,
+    rawDocumentText: `KAYNAK: AB TED İHALE AKIŞI · TED-DE-2026-8821 (REV. C)
+KONU: Demiryolu Fren Kaliper Gövdesi Tedariki (900 adet · EUR karşılığı 72.000.000 TL)
+TESLİM SÜRESİ: 75 takvim günü (DAP Almanya / İhracat sevkiyatı).
+DIŞ ÜRETİM İZNİ: ISO 9001 belgeli ortak üretici ile iş paylaşımı izinli.
+ÖDEME KOŞULU: Kabul tutanağından 45 gün sonra akreditifli ödeme; %30 ön ödeme talep edilebilir.
+CEZAİ ŞART: Gecikilen her gün için binde 1 (%0,1) ceza uygulanır.`,
+    extractedClauses: [
+      {
+        id: "t1",
+        label: "İhracat & Ortak Üretim İzni",
+        value: "ISO 9001 belgeli ortak üretici ile izinli",
+        sourceQuote: "ISO 9001 belgeli ortak üretici ile iş paylaşımı izinli.",
+        sourceRef: "TED İlan Özeti · Bölüm 4",
+        severity: "info",
+        verifiedByHuman: true,
+        negotiationQuestion: "Seçilen ortağın güncel ISO 9001 belgesi ve ihracat paketleme uyumu var mı?",
+      },
+      {
+        id: "t2",
+        label: "Akreditif ve 45 Gün Vade",
+        value: "Kabul +45 gün · %30 ön ödeme opsiyonlu",
+        sourceQuote: "Kabul tutanağından 45 gün sonra akreditifli ödeme; %30 ön ödeme talep edilebilir.",
+        sourceRef: "TED İlan Özeti · Bölüm 6",
+        severity: "warning",
+        verifiedByHuman: false,
+        negotiationQuestion: "45 gün vade ve döviz kuru riski için akreditif + %30 peşinat şartı konulmalı mı?",
+      },
+    ],
+    logistics: {
+      baseRouteTonKm: 320,
+      sharedRouteTonKm: 345,
+      baseMaterialKg: 4600,
+      expectedAcceptedKg: 4370,
+    },
+  },
 ];
+
+export const TENDER_FEED_META: Record<
+  string,
+  {
+    sourceTag: string;
+    category: "oem" | "public" | "export";
+    location: string;
+    deadlineLabel: string;
+    matchNote: string;
+  }
+> = {
+  "rfq-cnc-841": {
+    sourceTag: "Özel OEM Akışı",
+    category: "oem",
+    location: "Gebze / Kocaeli",
+    deadlineLabel: "Son teklif: 4 gün",
+    matchNote: "Kendi makine parkurunuz 600 saat karşılıyor; kalan 400 saat için 4 onaylı atölye hazır.",
+  },
+  "kik-mal-2026-4734": {
+    sourceTag: "Kamu EKAP · 4734",
+    category: "public",
+    location: "Ankara / Türkiye Geneli",
+    deadlineLabel: "Son teklif: 9 gün",
+    matchNote: "MAİUY 27/1-ç kapsamında TOBB Kapasite Raporu ile iş ortaklığına uygun örnek kamu dosyası.",
+  },
+  "oem-wind-flange-2026": {
+    sourceTag: "Özel OEM Akışı",
+    category: "oem",
+    location: "İzmir / Ege Bölgesi",
+    deadlineLabel: "Son teklif: 6 gün",
+    matchNote: "1.100 saatlik yüksek hacim; tek başına yetişmiyor ama Çerkezköy veya Bursa ile kârlı.",
+  },
+  "ted-eu-rail-2026": {
+    sourceTag: "Yurtdışı AB · TED",
+    category: "export",
+    location: "Almanya (İhracat)",
+    deadlineLabel: "Son teklif: 12 gün",
+    matchNote: "Yüksek birim fiyatlı ihracat fırsatı; 300 saatlik açık onaylı 5-Eksen atölyelerle kolayca kapanıyor.",
+  },
+};
 
 export const SAMPLE_WORKSHOPS: WorkshopPartner[] = [
   {
     id: "firm-a",
-    alias: "Firma A — Ana Üretici (Gebze / Anadolu Yakası)",
+    alias: "Kocaeli Hassas Makina A.Ş. — Ana Üretici (Gebze OSB)",
     role: "lead_manufacturer",
     region: "Gebze OSB",
     machineSpec: "4 adet 5-Eksen CNC Dik İşleme Merkezi",
     confirmedAvailableHours: 600,
     capacityConfirmedAt: "20.12.2026 01:30",
-    capacityExpiry: "2026-12-21T01:30:00+03:00",
-    capacityValidUntil: "21.12.2026 01:30 (24s geçerli)",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
     sampleApproved: true,
     sampleRevision: "C",
     sampleNote: "Alıcı onaylı ana tedarikçi",
     onTimeDeliveryRate: "18/19 lot zamanında (Son 12 ay)",
-    unitProcessingCostTry: 4000,
-    internalProcessingCostTry: 4000,
-    extraShiftProcessingCostTry: 6500, // 400 saat x 6.500 = 2.600.000 TL
-    cashLimitTry: 8_000_000,
-    coordinationLogisticsCostTry: 300_000,
+    unitProcessingCostTry: 20_000,
+    internalProcessingCostTry: 20_000,
+    extraShiftProcessingCostTry: 32_500, // 400 saat x 32.500 = 13.000.000 TL
+    cashLimitTry: 40_000_000,
+    coordinationLogisticsCostTry: 1_500_000,
     publicProfile: {
       capacityReportValid: true,
       capacityReportExpiry: "14.08.2027",
-      workExperienceTry: 3_100_000,
+      workExperienceTry: 15_500_000,
       hasLocalGoodsCert: true,
     },
   },
   {
     id: "firm-b",
-    alias: "Firma B — Onaylı Fasoncu (Tuzla / İMES)",
+    alias: "Tuzla CNC Talaşlı İmalat Ltd. — Onaylı Fasoncu (Tuzla İMES)",
     role: "approved_subcontractor",
     region: "Tuzla İMES OSB",
     machineSpec: "3 adet 5-Eksen CNC + CMM Ölçüm Laboratuvarı",
     confirmedAvailableHours: 420,
     capacityConfirmedAt: "20.12.2026 01:45",
-    capacityExpiry: "2026-12-21T01:45:00+03:00",
-    capacityValidUntil: "21.12.2026 01:45 (24s geçerli)",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
     sampleApproved: true,
     sampleRevision: "C",
     sampleNote: "±0,02 mm İlk Parça Numune Onayı mevcut (Rev. C)",
     onTimeDeliveryRate: "11/12 lot zamanında (Son 6 ay)",
-    unitProcessingCostTry: 4000, // 400 adet x 4.000 = 1.600.000 TL
-    internalProcessingCostTry: 4000,
-    cashLimitTry: 3_500_000,
-    coordinationLogisticsCostTry: 500_000, // Kalite, lojistik ve koordinasyon toplamı
+    unitProcessingCostTry: 20_000, // 400 adet x 20.000 = 8.000.000 TL
+    internalProcessingCostTry: 20_000,
+    cashLimitTry: 17_500_000,
+    coordinationLogisticsCostTry: 2_500_000,
     publicProfile: {
       capacityReportValid: true,
       capacityReportExpiry: "02.11.2027",
-      workExperienceTry: 2_400_000,
+      workExperienceTry: 12_000_000,
       hasLocalGoodsCert: false,
     },
   },
   {
     id: "firm-c",
-    alias: "Firma C — Aday Atölye (Dilovası)",
+    alias: "Dilovası Torna ve Kalıp San. — Aday Atölye (Dilovası)",
     role: "candidate_subcontractor",
     region: "Dilovası Makine OSB",
     machineSpec: "2 adet 4-Eksen CNC Torna",
@@ -217,14 +376,114 @@ export const SAMPLE_WORKSHOPS: WorkshopPartner[] = [
     sampleApproved: false,
     sampleNote: "İlk parça numune onayı YOK · Fiyatı ucuz ama kalite kanıtı eksik",
     onTimeDeliveryRate: "Kayıtlı geçmiş yok (Yeni aday)",
-    unitProcessingCostTry: 3400,
-    internalProcessingCostTry: 3400,
-    cashLimitTry: 1_500_000,
-    coordinationLogisticsCostTry: 650_000,
+    unitProcessingCostTry: 17_000,
+    internalProcessingCostTry: 17_000,
+    cashLimitTry: 7_500_000,
+    coordinationLogisticsCostTry: 3_250_000,
     publicProfile: {
       capacityReportValid: false,
       capacityReportExpiry: "Süresi dolmuş (01.10.2026)",
-      workExperienceTry: 900_000,
+      workExperienceTry: 4_500_000,
+      hasLocalGoodsCert: false,
+    },
+  },
+  {
+    id: "firm-d",
+    alias: "Bursa Nilüfer Hassas Metal A.Ş. — Onaylı Fasoncu (Nilüfer OSB)",
+    role: "approved_subcontractor",
+    region: "Bursa Nilüfer OSB",
+    machineSpec: "5 adet 5-Eksen CNC + 3D CMM Ölçüm",
+    confirmedAvailableHours: 480,
+    capacityConfirmedAt: "20.12.2026 07:15",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
+    sampleApproved: true,
+    sampleRevision: "C",
+    sampleNote: "±0,02 mm İlk Parça Numune Onayı mevcut (Rev. C)",
+    onTimeDeliveryRate: "14/15 lot zamanında (Son 12 ay)",
+    unitProcessingCostTry: 18_250,
+    internalProcessingCostTry: 18_250,
+    cashLimitTry: 22_500_000,
+    coordinationLogisticsCostTry: 2_900_000,
+    publicProfile: {
+      capacityReportValid: true,
+      capacityReportExpiry: "19.04.2028",
+      workExperienceTry: 16_000_000,
+      hasLocalGoodsCert: true,
+    },
+  },
+  {
+    id: "firm-e",
+    alias: "Çerkezköy Endüstriyel Kalıp ve CNC San. — Onaylı Fasoncu (Çerkezköy OSB)",
+    role: "approved_subcontractor",
+    region: "Tekirdağ Çerkezköy OSB",
+    machineSpec: "6 adet 5-Eksen CNC Dik İşleme + Isıl İşlem",
+    confirmedAvailableHours: 650,
+    capacityConfirmedAt: "20.12.2026 07:30",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
+    sampleApproved: true,
+    sampleRevision: "C",
+    sampleNote: "±0,02 mm İlk Parça Numune Onayı + ISO 9001 (Rev. C)",
+    onTimeDeliveryRate: "22/22 lot zamanında (Son 12 ay)",
+    unitProcessingCostTry: 21_250,
+    internalProcessingCostTry: 21_250,
+    cashLimitTry: 25_000_000,
+    coordinationLogisticsCostTry: 2_600_000,
+    publicProfile: {
+      capacityReportValid: true,
+      capacityReportExpiry: "10.09.2027",
+      workExperienceTry: 20_500_000,
+      hasLocalGoodsCert: true,
+    },
+  },
+  {
+    id: "firm-f",
+    alias: "Dudullu Hidrolik ve Makina Parçaları Ltd. — Onaylı Fasoncu (Dudullu OSB)",
+    role: "approved_subcontractor",
+    region: "İstanbul Dudullu OSB",
+    machineSpec: "3 adet 5-Eksen CNC + Hidrolik Test Ünitesi",
+    confirmedAvailableHours: 400,
+    capacityConfirmedAt: "20.12.2026 07:45",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
+    sampleApproved: true,
+    sampleRevision: "C",
+    sampleNote: "Hidrolik manifold sızdırmazlık ve numune onaylı (Rev. C)",
+    onTimeDeliveryRate: "9/10 lot zamanında (Son 6 ay)",
+    unitProcessingCostTry: 19_500,
+    internalProcessingCostTry: 19_500,
+    cashLimitTry: 14_000_000,
+    coordinationLogisticsCostTry: 2_300_000,
+    publicProfile: {
+      capacityReportValid: true,
+      capacityReportExpiry: "28.01.2028",
+      workExperienceTry: 10_500_000,
+      hasLocalGoodsCert: false,
+    },
+  },
+  {
+    id: "firm-g",
+    alias: "Sakarya Erenler Metal İşleme Ltd. — Aday Atölye (Sakarya 1. OSB)",
+    role: "candidate_subcontractor",
+    region: "Sakarya 1. OSB",
+    machineSpec: "2 adet 5-Eksen CNC Dik İşleme",
+    confirmedAvailableHours: 280,
+    capacityConfirmedAt: "20.12.2026 06:50",
+    capacityExpiry: "2026-12-25T23:59:00+03:00",
+    capacityValidUntil: "Güncel teyit (24s geçerli)",
+    sampleApproved: true,
+    sampleRevision: "B",
+    sampleNote: "Eski Rev. B numunesi var · Rev. C yeniden onay ve ek kapasite gerekli",
+    onTimeDeliveryRate: "7/9 lot zamanında (Son 6 ay)",
+    unitProcessingCostTry: 18_750,
+    internalProcessingCostTry: 18_750,
+    cashLimitTry: 10_000_000,
+    coordinationLogisticsCostTry: 2_700_000,
+    publicProfile: {
+      capacityReportValid: true,
+      capacityReportExpiry: "15.05.2027",
+      workExperienceTry: 8_000_000,
       hasLocalGoodsCert: false,
     },
   },

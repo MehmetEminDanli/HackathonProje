@@ -40,12 +40,12 @@ function Explanation({ facts }: { facts: string[] }) {
   }
   return <section className="panel explanation">
     <div className="panel-heading"><h2>Karar açıklaması</h2>
-      <span role="status">{{ idle: "Karar motoru", loading: "Analiz sürüyor…",
-        rules: "Meta kullanılamıyor · Kural tabanlı açıklama", meta: "Analiz tamamlandı · Meta AI öncelik sırası" }[phase]}</span>
+      <span role="status">{{ idle: "Karar motoru", loading: "Muse Spark 1.3 analiz ediyor…",
+        rules: "Meta kullanılamıyor · Kural tabanlı açıklama", meta: "Analiz tamamlandı · Meta Muse Spark 1.3 öncelik sırası" }[phase]}</span>
     </div>
     <dl>{priority.map(i => <div key={i}><dt>{labels[i]}</dt><dd>{facts[i]}</dd></div>)}</dl>
     {phase === "idle" && <div className="tool-row">
-      <button className="secondary-button" onClick={explain}>Özeti Meta’ya gönder ve önceliklendir</button>
+      <button className="secondary-button" onClick={explain}>Meta AI (Muse Spark 1.3) ile önceliklendir</button>
       <span>Yalnızca yukarıdaki beş gerekçe paylaşılır.</span>
     </div>}
   </section>;

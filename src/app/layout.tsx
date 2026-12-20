@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KOBİ-Konsorsiyum | Ortak Üretim Kararı",
-  description: "Sipariş şartlarını, atölye kapasitesini ve nakit ihtiyacını değerlendirerek ortak üretim kararını destekleyen çalışma alanı.",
+  title: "OrtakHat | Sanayi & Nakit Karar Ağı",
+  description: "KOBİ'lerin yurtiçi ve yurtdışı ihaleleri onaylı üretim ortaklarıyla, nakit limitini aşmadan almasını sağlayan karar platformu.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

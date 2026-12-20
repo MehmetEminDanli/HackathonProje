@@ -2,7 +2,7 @@
 
 import { demoTime, evaluateOrderDecision, validHours } from "@/lib/decisionEngine";
 import type { StressScenarioInput } from "@/types/domain";
-import { CircleCheck, Clock3, Factory, MapPin, TriangleAlert } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock3, Factory, MapPin, TriangleAlert } from "lucide-react";
 import { formatMoney, formatNumber } from "./decisionPresentation";
 import { ProductionAllocation } from "./ProductionAllocation";
 import { RangeControl } from "./StressControls";
@@ -10,6 +10,7 @@ import type { DecisionReport, OrderRequirement, WorkshopPartner } from "@/types/
 
 interface WorkshopSelectorProps {
   onEdit: (partner: WorkshopPartner) => void;
+  onInspectPlan: (partnerId: string) => void;
   input: StressScenarioInput;
   order: OrderRequirement;
   lead: WorkshopPartner;
@@ -22,33 +23,60 @@ interface WorkshopSelectorProps {
 }
 
 export function WorkshopSelector({
-  onEdit, input, order, lead, candidates, selectedPartner, subcontractorUnits, report, onSelectPartner, onChangeUnits,
+  onEdit, onInspectPlan, input, order, lead, candidates, selectedPartner, subcontractorUnits, report, onSelectPartner, onChangeUnits,
 }: WorkshopSelectorProps) {
   const maxUnits = order.quantity;
 
   return (
     <>
       <div className="analysis-grid secondary-grid">
-        <ProductionAllocation order={order} lead={lead} partner={selectedPartner}
-          subcontractorUnits={subcontractorUnits} plan={report.sharedPlan} />
+        <ProductionAllocation
+          order={order}
+          lead={lead}
+          partner={selectedPartner}
+          subcontractorUnits={subcontractorUnits}
+          plan={report.sharedPlan}
+        />
         <section className="panel">
           <div className="panel-heading">
-            <div><h2><Clock3 size={18} /> Kapasite değerlendirmesi</h2><p>{report.soloPlan.capacityReason}</p></div>
+            <div>
+              <h2><Clock3 size={18} /> İş Paylaşımı</h2>
+              <p>Kendi tezgâhınız yetmeyen kısmı ortağa aktarın.</p>
+            </div>
           </div>
           {selectedPartner && (
-            <RangeControl label="Fasona ayrılan miktar" valueText={`${formatNumber(subcontractorUnits)} adet`}
-              value={subcontractorUnits} min={0} max={maxUnits} step={1}
-              hint={`Sipariş üst sınırı ${formatNumber(maxUnits)} adet`} onChange={onChangeUnits} />
+            <RangeControl
+              label="Ortağa verilecek adet"
+              valueText={`${formatNumber(subcontractorUnits)} adet`}
+              value={subcontractorUnits}
+              min={0}
+              max={maxUnits}
+              step={50}
+              hint={`Toplam sipariş: ${formatNumber(maxUnits)} adet · Kendi payınız: ${formatNumber(Math.max(0, maxUnits - subcontractorUnits))} adet`}
+              onChange={onChangeUnits}
+            />
           )}
-          <p className="panel-footnote">Demo dosyasında örnek teyitler 20.12.2026 saat 10.00 itibarıyla değerlendirilir. Yerel profil ve siparişlerde güncel saat kullanılır.</p>
+          <p className="panel-footnote">{report.soloPlan.capacityReason}</p>
         </section>
       </div>
+
       <section className="panel">
         <div className="panel-heading">
-          <div><h2><Factory size={18} /> Üretim ortakları</h2><p>Numune durumu, teyitli saatler ve işleme bedeli</p></div>
+          <div>
+            <h2><Factory size={18} /> Atölyeleri Karşılaştır ve Ortak Seç ({candidates.length} Aday Üretici)</h2>
+            <p>Numune onayı ve güncel boş saati olan atölyeler üstte listelenir.</p>
+          </div>
         </div>
         <div className="workshop-grid">
-          {[lead, ...candidates].map((workshop) => {
+          {[
+            lead,
+            ...[...candidates].sort((a, b) => {
+              const planA = evaluateOrderDecision(order, lead, a, { ...input, selectedPartnerId: a.id }).sharedPlan;
+              const planB = evaluateOrderDecision(order, lead, b, { ...input, selectedPartnerId: b.id }).sharedPlan;
+              return Number(planB.feasibleCapacity) - Number(planA.feasibleCapacity) ||
+                planB.netContributionAfterFinanceAndShockTry - planA.netContributionAfterFinanceAndShockTry;
+            }),
+          ].map((workshop) => {
             const isLead = workshop.id === lead.id;
             const hours = validHours(workshop, order.custom ? Date.now() : demoTime);
             const units = Math.floor(hours / order.hoursPerUnit);
@@ -57,40 +85,69 @@ export function WorkshopSelector({
             }).sharedPlan;
             const selected = workshop.id === selectedPartner?.id;
             const firmName = workshop.alias.split(" — ")[0];
-            const status = isLead ? "Ana üretici" : workshop.sampleApproved ? "Numune onaylı" : "Numune onaysız";
+            const status = isLead ? "Ana üretici (Siz)" : workshop.sampleApproved ? "Uygun · Numune Onaylı" : "Uygun Değil · Numune Yok";
             const Icon = workshop.sampleApproved ? CircleCheck : TriangleAlert;
+            const net = plan.netContributionAfterFinanceAndShockTry;
+
             return (
               <article key={workshop.id} className={`workshop-card ${selected ? "workshop-selected" : ""}`}>
-                <div className="workshop-card-title"><h3>{firmName}</h3>
-                  <span className={workshop.sampleApproved ? "text-success" : "text-risk"}><Icon size={15} />{status}</span>
+                <div className="workshop-card-title">
+                  <h3>{firmName}</h3>
+                  <span className={workshop.sampleApproved ? "text-success" : "text-risk"}>
+                    <Icon size={15} /> {status}
+                  </span>
                 </div>
-                <p className="workshop-location"><MapPin size={14} /> {workshop.region}</p>
-                <p>{workshop.machineSpec}</p>
+                <p className="workshop-location"><MapPin size={14} /> {workshop.region} · {workshop.machineSpec}</p>
+
                 <dl className="workshop-facts">
-                  <div><dt>Geçerli kapasite</dt><dd>{formatNumber(hours)} saat · {units} adet</dd></div>
-                  <div><dt>Gerekli saat</dt><dd>{formatNumber((isLead ? order.quantity : subcontractorUnits) * order.hoursPerUnit)}</dd></div>
-                  <div><dt>Koordinasyon ve lojistik</dt><dd>{formatMoney(workshop.coordinationLogisticsCostTry)}</dd></div>
-                  <div><dt>Plan gideri</dt><dd>{formatMoney(plan.totalDirectCostTry)}</dd></div>
-                  {isLead ? <>
-                    <div><dt>Nakit limiti</dt><dd>{formatMoney(workshop.cashLimitTry)}</dd></div>
-                    <div><dt>Normal / ek vardiya</dt><dd>{formatMoney(workshop.internalProcessingCostTry)} / {formatMoney(workshop.extraShiftProcessingCostTry ?? workshop.unitProcessingCostTry * 1.625)}</dd></div>
-                  </> : <div><dt>İşleme bedeli</dt><dd>{formatMoney(workshop.unitProcessingCostTry)} / adet</dd></div>}
+                  <div>
+                    <dt>Boş kapasite</dt>
+                    <dd>{formatNumber(hours)} saat ({units} adet)</dd>
+                  </div>
+                  <div>
+                    <dt>{isLead ? "Nakit limitiniz" : "Parça başı ücret"}</dt>
+                    <dd>{isLead ? formatMoney(workshop.cashLimitTry) : `${formatMoney(workshop.unitProcessingCostTry)} / adet`}</dd>
+                  </div>
+                  <div>
+                    <dt>Net kazanç</dt>
+                    <dd className={net > 0 ? "text-success" : "text-risk"}>
+                      {net > 0 ? "+" : ""}{formatMoney(net)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Teslim geçmişi</dt>
+                    <dd>{workshop.onTimeDeliveryRate.split("(")[0].trim()}</dd>
+                  </div>
                 </dl>
-                <p>{workshop.sampleNote} · Rev. {workshop.sampleRevision || "teyitsiz"}</p>
-                <strong className={plan.feasibleCapacity ? "text-success" : "text-risk"}>{plan.capacityReason}</strong>
-                <p><strong>Teslim geçmişi</strong> · {workshop.onTimeDeliveryRate}</p>
-                <p><strong>Teyit geçerliliği</strong> · {workshop.capacityValidUntil}</p>
+
+                <p className={plan.feasibleCapacity ? "text-success" : "text-risk"}>
+                  <strong>{plan.feasibleCapacity ? "Kapasite ve kalite uygun." : plan.capacityReason}</strong>
+                </p>
+
                 {order.channel === "public_tender" && workshop.publicProfile && (
                   <p className="workshop-public">
-                    TOBB raporu {workshop.publicProfile.capacityReportValid ? "geçerli" : "süresi dolmuş"} · Deneyim {formatMoney(workshop.publicProfile.workExperienceTry)}
+                    TOBB Raporu: {workshop.publicProfile.capacityReportValid ? "Geçerli" : "Süresi dolmuş"} · Deneyim: {formatMoney(workshop.publicProfile.workExperienceTry)}
                   </p>
                 )}
-                {!isLead && <button className="text-button" onClick={() => onEdit(workshop)}>Profili düzenle</button>}
+
                 {!isLead && (
-                  <button type="button" className="secondary-button" aria-pressed={selected}
-                    onClick={() => onSelectPartner(workshop.id)}>
-                    {selected ? `${firmName} seçili` : `${firmName} ile değerlendir`}
-                  </button>
+                  <div className="workshop-actions">
+                    <button
+                      type="button"
+                      className={selected ? "primary-button" : "secondary-button"}
+                      onClick={() => onInspectPlan(workshop.id)}
+                    >
+                      {selected ? "Kâr ve Nakde Geç" : `${firmName} Seç & Kârı Gör`} <ArrowRight size={14} />
+                    </button>
+                    <div className="workshop-subactions">
+                      <button type="button" className="text-button" onClick={() => onSelectPartner(workshop.id)}>
+                        {selected ? "Seçili ortak" : "Sadece seç"}
+                      </button>
+                      <button type="button" className="text-button" onClick={() => onEdit(workshop)}>
+                        Bilgileri düzenle
+                      </button>
+                    </div>
+                  </div>
                 )}
               </article>
             );
